@@ -1,5 +1,46 @@
 [
   {
+    "id": "2026-11-29-v3.1.0",
+    "date": "2026.11.29",
+    "title": {
+      "ko": "v3.1.0: 웨이브 1000까지! 새 지역 50곳·보스 50종",
+      "ja": "v3.1.0：ウェーブ1000まで！新エリア50か所・ボス50体",
+      "en": "v3.1.0: Up to wave 1000! 50 new regions & 50 bosses"
+    },
+    "body": {
+      "ko": [
+        "6부(501~600) 자연의 분노: 용암 칸·홍수·모래 파내기·지진 등 전장 위험 (불새 여제, 해일 리바이어던, 사계의 여제 등)",
+        "7부(601~700) 차원 공장: 해킹·드론·방화벽·EMP (해커 여왕, 드론 모함, 차원의 지배자 등)",
+        "8부(701~800) 꿈과 시간: 환영 분신·체력 되감기·투명화 (만화경 무희, 모래시계 파수꾼, 몽환의 황제 등)",
+        "9부(801~900) 천상과 별자리: 묶인 호위·진형 노드·심판 표식 (태양 전차 기수, 황도 수호자, 별자리 황제 등)",
+        "10부(901~1000) 혼돈과 창세: 적응형 보스·분열·카드 강탈 (적응하는 거상, 균열의 약탈자 등)",
+        "웨이브 1000 최초의 불꽃, 창세신(5단계)을 쓰러뜨리면 진짜 엔딩과 크레딧!",
+        "업적: 웨이브 550·600·650·700·750·800·850·900·950·1000 (보석 +6000·+7000·+8000·+9000·+10000·+11000·+12000·+13000·+15000·+30000)",
+        "밸런스(v3.0.3): 현상금 사냥꾼의 체력 비례 피해에 상한, 같은 카드를 여러 번 고를 때 효과가 완만하게 늘어나요"
+      ],
+      "ja": [
+        "第6部（501〜600）自然の怒り：溶岩マス・洪水・砂掘り・地震などの戦場ギミック（不死鳥の女帝、津波のリヴァイアサン、四季の女帝など）",
+        "第7部（601〜700）次元工場：ハッキング・ドローン・ファイアウォール・EMP（ハッカー女王、ドローン母艦、次元の支配者など）",
+        "第8部（701〜800）夢と時間：幻の分身・体力巻き戻し・透明化（万華鏡の踊り子、砂時計の番人、夢幻の皇帝など）",
+        "第9部（801〜900）天上と星座：つながった護衛・陣形ノード・裁きの印（太陽の御者、黄道の守護者、星座の皇帝など）",
+        "第10部（901〜1000）混沌と創世：適応するボス・分裂・カード強奪（適応する巨像、裂け目の略奪者など）",
+        "ウェーブ1000「最初の炎・創世神」（5段階）を倒すと真のエンディングとクレジット！",
+        "実績：ウェーブ550〜1000（ジェム +6000〜+30000）",
+        "バランス（v3.0.3）：賞金稼ぎの体力割合ダメージに上限、同じカードを何度も選んだときの効果はゆるやかに増えます"
+      ],
+      "en": [
+        "Part 6 (501-600) Nature's Wrath: lava cells, floods, digging out sand, earthquakes and more (Phoenix Empress, Tidal Leviathan, Empress of Seasons...)",
+        "Part 7 (601-700) Dimension Factory: hacking, drones, firewalls, EMP (Hacker Queen, Drone Carrier, Dimension Overlord...)",
+        "Part 8 (701-800) Dreams & Time: illusion clones, HP rewind, invisibility (Kaleido Dancer, Hourglass Warden, Reverie Emperor...)",
+        "Part 9 (801-900) Heavens & Stars: tethered escorts, formation nodes, judgment marks (Sun Charioteer, Zodiac Warden, Constellation Emperor...)",
+        "Part 10 (901-1000) Chaos & Genesis: adaptive bosses, splitting, card theft (Adaptive Colossus, Rift Plunderer...)",
+        "Defeat Firstflame, the Genesis God (5 phases) at wave 1000 for the true ending and credits!",
+        "Achievements: waves 550-1000 (+6000 to +30000 gems)",
+        "Balance (v3.0.3): Bounty Hunter %HP damage is capped, and picking the same card many times now scales more gently"
+      ]
+    }
+  },
+  {
     "id": "2026-11-26-v3.0.0",
     "date": "2026.11.26",
     "title": {
