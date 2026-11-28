@@ -1221,7 +1221,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.0.3';
+const GAME_VER = 'v3.1.0';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
@@ -1686,11 +1686,11 @@ function saveRun() {
 const EXP_KEY = 'sd_exp';
 function saveExp() {
   if (!S || S.mode !== 'exp') return;
-  try { localStorage.setItem(EXP_KEY, JSON.stringify({ v: 1, at: Date.now(), mode: 'exp', wave: S.wave, gold: S.gold, deck: TYPE_KEYS, units: S.units.map(u => u ? [u.type, u.grade] : 0), lv: S.lv, picked: S.picked.map(c => CARDS.indexOf(c)), pickDone: false, kills: S.kills, time: S.time, spins: S.spins, bossKills: S.bossKills, freeCharges: S.freeCharges, freeT: S.freeT, adSpins: MAX_AD_SPINS, bonusSpins: S.bonusSpins || 0, speed: S.speed, cleared: !!S.cleared, cleared2: !!S.cleared2, cleared3: !!S.cleared3, cleared4: !!S.cleared4, cleared5: !!S.cleared5 })); } catch (e) {}
+  try { localStorage.setItem(EXP_KEY, JSON.stringify({ v: 1, at: Date.now(), mode: 'exp', wave: S.wave, gold: S.gold, deck: TYPE_KEYS, units: S.units.map(u => u ? [u.type, u.grade] : 0), lv: S.lv, picked: S.picked.map(c => CARDS.indexOf(c)), pickDone: false, kills: S.kills, time: S.time, spins: S.spins, bossKills: S.bossKills, freeCharges: S.freeCharges, freeT: S.freeT, adSpins: MAX_AD_SPINS, bonusSpins: S.bonusSpins || 0, speed: S.speed, cleared: !!S.cleared, cleared2: !!S.cleared2, cleared3: !!S.cleared3, cleared4: !!S.cleared4, cleared5: !!S.cleared5, ...w6PartFlags() })); } catch (e) {}
 }
 function loadExp() { try { const r = JSON.parse(localStorage.getItem(EXP_KEY)); return r && r.v === 1 && r.wave ? r : null; } catch (e) { return null; } }
 function resumeExp(r) {
-  resumeRun(r); S.mode = 'exp'; S.revived = false; S.gemsGiven = 0; S.expGem = 0; S.expBest0 = expBest(); S.cleared2 = !!r.cleared2; S.cleared3 = !!r.cleared3; S.cleared4 = !!r.cleared4; S.cleared5 = !!r.cleared5; S.endless = 0;
+  resumeRun(r); S.mode = 'exp'; S.revived = false; S.gemsGiven = 0; S.expGem = 0; S.expBest0 = expBest(); S.cleared2 = !!r.cleared2; S.cleared3 = !!r.cleared3; S.cleared4 = !!r.cleared4; S.cleared5 = !!r.cleared5; for (const n of [6, 7, 8, 9, 10]) S['cleared' + n] = !!r['cleared' + n]; S.endless = 0;
   track('exp_resume', { wave: r.wave });
   if (localStorage.getItem('sd_expboost')) { localStorage.removeItem('sd_expboost'); const g0 = S.gold; S.gold = Math.round(S.gold * 1.5) + 100; S.goldShown = S.gold; setTimeout(() => { if (screen === 'play') banner(L('광고 보너스!', '広告ボーナス！', 'Ad bonus!'), L(`시작 골드 ${g0} → ${S.gold}`, `開始ゴールド ${g0} → ${S.gold}`, `Starting gold ${g0} → ${S.gold}`), '#ffd166', 2.2); }, 900); }
 }
@@ -1756,10 +1756,10 @@ function banner(text, sub, col = '#fff', t = 1.6) { S.banner = { text, sub, col,
 const spinCost = () => Math.round((20 + S.spins * 2) * S.B.spinCost * ((S.cm && S.cm.spin) || 1));
 const upCost = t => 40 + S.lv[t] * 35;
 // 난이도 곡선: 초반 5웨이브는 순하게, 이후 가파르게 (TUNE은 시뮬레이션으로 맞춘 값)
-const TUNE = { A: 32, G: 1.17, G2: 1.09, G3: 1.04, G4: 1.05, G5: 1.037, G6: 1.040, G7: 1.03, bossCap: 100, L: 0.5, from: 7, boss: 16, bossGrow: 0.2, bossTime: 40, upPct: 0.2 };
+const TUNE = { A: 32, G: 1.17, G2: 1.09, G3: 1.04, G4: 1.05, G5: 1.037, G6: 1.040, G7: 1.03, G8: 1.025, G9: 1.022, G10: 1.02, bossCap: 100, L: 0.5, from: 7, boss: 16, bossGrow: 0.2, bossTime: 40, upPct: 0.2 };
 // 체력 성장: 30웨이브까지 1.17배씩, 31~60은 G2, 61부터는 G3 (웨이브 100까지 갈 수 있게 후반 성장을 완만하게)
 // v3.0.3: 웨이브 구간별 체력 성장표 (구간 끝 웨이브, 웨이브당 배율). 6~10부(501~1000)는 새 콘텐츠와 함께 줄을 추가/수정
-const GROW = [[30, 'G'], [60, 'G2'], [100, 'G3'], [200, 'G4'], [300, 'G5'], [400, 'G6'], [500, 'G7'], [1000, 'G7'], [Infinity, 'G7']];
+const GROW = [[30, 'G'], [60, 'G2'], [100, 'G3'], [200, 'G4'], [300, 'G5'], [400, 'G6'], [500, 'G7'], [600, 'G8'], [700, 'G9'], [800, 'G10'], [1000, 'G7'], [Infinity, 'G7']];
 const hpCurve = w => { let m = 1, prev = 1; for (const [end, k] of GROW) { const hi = Math.min(w, end); if (hi > prev) m *= Math.pow(TUNE[k], hi - prev); prev = end; if (w <= end) break; } return m; };
 const hpW = () => S.hpWave || S.wave;
 const enemyHP = () => Math.round(TUNE.A * hpCurve(hpW()) * (1 + TUNE.L * Math.max(0, hpW() - TUNE.from)) * ((S.cm && S.cm.hp) || 1) * (S.first && S.wave <= 8 ? 0.75 : 1));
@@ -2143,6 +2143,669 @@ function w5Ending() {
   if (S.w5slow) { S.w5slow.t -= dt; if (S.w5slow.t <= 0) S.w5slow = null; }
 }; }
 
+// ===== 6부 (웨이브 501~600, v3.1.0): 자연의 분노. 보드 칸·길 위 위험 요소(용암·모래·가시·눈사태·균열·낙뢰·홍수·산불) =====
+// 7~10부도 같은 방식으로 붙인다: THEMES/BOSSES/BOSS_ORDER/W3 추가 + W_PARTS 한 줄 + ACH 추가 + GROW 한 줄. 6부 위험 요소 헬퍼(w6*)는 그대로 재사용 가능.
+THEMES.push(
+  { id: 'p6_emberpeak', mus: 'lava', bg: 'bg_p6_emberpeak', name: L("불꽃 화산봉", "炎の火山峰", "Ember Peak"), path: ['#724a2e', '#a66b43', 'rgba(255,122,74,0.5)'] },
+  { id: 'p6_tidecoast', mus: 'sea', bg: 'bg_p6_tidecoast', name: L("해일 해안", "津波の海岸", "Tidal Coast"), path: ['#877756', '#c3ad7c', 'rgba(74,200,255,0.5)'] },
+  { id: 'p6_thundercliff', mus: 'sky', bg: 'bg_p6_thundercliff', name: L("천둥 절벽", "雷鳴の断崖", "Thunder Cliffs"), path: ['#686359', '#979082', 'rgba(159,180,255,0.5)'] },
+  { id: 'p6_dunes', mus: 'lava', bg: 'bg_p6_dunes', name: L("모래폭풍 사막", "砂嵐の砂漠", "Sandstorm Dunes"), path: ['#866d45', '#c29e65', 'rgba(240,192,112,0.5)'] },
+  { id: 'p6_crystalwood', mus: 'crystal', bg: 'bg_p6_crystalwood', name: L("수정 숲", "水晶の森", "Crystal Wood"), path: ['#727c6d', '#a6b49e', 'rgba(143,240,224,0.5)'] },
+  { id: 'p6_glacier', mus: 'snow', bg: 'bg_p6_glacier', name: L("빙하 계곡", "氷河の谷", "Glacier Valley"), path: ['#7c8690', '#b4c2d1', 'rgba(191,232,255,0.5)'] },
+  { id: 'p6_savanna', mus: 'forest', bg: 'bg_p6_savanna', name: L("불타는 초원", "燃える草原", "Burning Savanna"), path: ['#7c5f38', '#b48b51', 'rgba(255,160,64,0.5)'] },
+  { id: 'p6_faultrift', mus: 'castle', bg: 'bg_p6_faultrift', name: L("대지의 단층", "大地の断層", "Fault Rift"), path: ['#685642', '#977c5f', 'rgba(200,160,128,0.5)'] },
+  { id: 'p6_rainforest', mus: 'forest', bg: 'bg_p6_rainforest', name: L("폭우 밀림", "豪雨の密林", "Monsoon Jungle"), path: ['#565f42', '#7c8b5f', 'rgba(90,208,138,0.5)'] },
+  { id: 'p6_seasons', mus: 'chaos', bg: 'bg_p6_seasons', name: L("사계의 정원", "四季の庭園", "Garden of Seasons"), path: ['#7c6d59', '#b49e82', 'rgba(255,179,217,0.5)'] });
+Object.assign(BOSSES, {
+  p6_phoenix: { spr: 'p6_phoenix', h: 60, hp: 1, name: L("불새 여제", "不死鳥の女帝", "Phoenix Empress"), hint: L("용암 칸에 선 영웅은 못 싸워요! 옮겨 주고, 알이 되면 빨리 깨요", "溶岩マスのヒーローは戦えない！移動させて、卵になったら急いで割ろう", "Heroes on lava can't fight! Move them, and crack the egg fast") },
+  p6_leviathan: { spr: 'p6_leviathan', h: 60, hp: 1, name: L("해일 리바이어던", "津波のリヴァイアサン", "Tidal Leviathan"), hint: L("물에 잠긴 줄은 몬스터가 빨라지고 보스가 회복해요! 얼음으로 얼려요", "水没した道ではモンスターが速くなりボスが回復！氷で凍らせよう", "Flooded lanes speed up monsters and heal the boss! Freeze them with ice") },
+  p6_roc: { spr: 'p6_roc', h: 60, hp: 1, name: L("천둥 로크", "雷鳴のロック鳥", "Thunder Roc"), hint: L("떨어진 깃털에 꽂힌 영웅은 잠깐 못 싸워요. 돌풍이 줄을 밀어내요", "落ちた羽根に刺さったヒーローは少し戦えない。突風で列が押される", "Feathers pin heroes for a moment, and gusts push a row sideways") },
+  p6_scorpion: { spr: 'p6_scorpion', h: 60, hp: 1, name: L("모래폭풍 전갈왕", "砂嵐のサソリ王", "Sandstorm Scorpion King"), hint: L("모래에 묻힌 칸을 두 번 눌러서 파내요! 많이 묻혀 있으면 보스가 단단해져요", "砂に埋もれたマスを2回タップして掘り出そう！埋まりすぎるとボスが硬くなる", "Tap buried cells twice to dig out! The boss gets tougher while many are buried") },
+  p6_stag: { spr: 'p6_stag', h: 60, hp: 1, name: L("수정 뿔 사슴", "水晶角の大鹿", "Crystal Antler Stag"), hint: L("빈 칸에 수정 가시가 자라요. 가시가 많을수록 보스가 단단해져요. 영웅을 끌어다 부숴요", "空きマスに水晶のトゲが生える。トゲが多いほどボスが硬い。ヒーローをドラッグして壊そう", "Crystal spikes grow on empty cells and harden the boss. Drag a hero onto them to break them") },
+  p6_mammoth: { spr: 'p6_mammoth', h: 60, hp: 1, name: L("눈보라 매머드", "吹雪のマンモス", "Blizzard Mammoth"), hint: L("눈사태가 한 세로줄을 덮어요! 묻힌 영웅을 눌러 꺼내요", "雪崩が縦一列を埋める！埋まったヒーローをタップして助けよう", "Avalanches bury a whole column! Tap buried heroes to free them") },
+  p6_firewolf: { spr: 'p6_firewolf', h: 60, hp: 1, name: L("산불 늑대왕", "山火事の狼王", "Wildfire Wolf King"), hint: L("불타는 길에서 몬스터가 빨라지고 회복해요. 스킬로 불을 꺼요", "燃える道ではモンスターが速く回復も！スキルで火を消そう", "Monsters speed up and heal on burning path. Put fires out with skills") },
+  p6_behemoth: { spr: 'p6_behemoth', h: 60, hp: 1, name: L("대지진 베헤모스", "大地震のベヒモス", "Quake Behemoth"), hint: L("지진이 영웅 자리를 섞고 칸을 갈라요! 배치를 다시 맞춰요", "地震でヒーローの位置が入れ替わりマスが割れる！配置を直そう", "Quakes shuffle heroes and crack cells! Fix your layout") },
+  p6_stormserpent: { spr: 'p6_stormserpent', h: 60, hp: 1, name: L("뇌운 대사", "雷雲の大蛇", "Thunderhead Serpent"), hint: L("표시된 칸에 번개가 떨어져요! 피하면 그 영웅이 더 세져요", "印のマスに落雷！避けるとそのヒーローが強くなる", "Lightning strikes marked cells! Dodge it to power up that hero") },
+  p6_seasonqueen: { spr: 'p6_seasonqueen', h: 66, hp: 1, name: L("사계의 여제", "四季の女帝", "Empress of Seasons"), hint: L("계절이 바뀔 때마다 재해가 바뀌어요! 마지막 겨울을 버텨요", "季節が変わるたびに災害が変わる！最後の冬を耐えよう", "Every season brings a new hazard! Survive the final winter") }
+});
+const W6 = { p6_phoenix: 1, p6_leviathan: 1, p6_roc: 1, p6_scorpion: 1, p6_stag: 1, p6_mammoth: 1, p6_firewolf: 1, p6_behemoth: 1, p6_stormserpent: 1, p6_seasonqueen: 1 };
+BOSS_ORDER.push(...Object.keys(W6)); Object.assign(W3, W6); LATE_IMGS.push(...Object.keys(W6));
+ACH.push(
+  { id: 'w550', icon: 'chest', name: L("웨이브 550 돌파 (수정 뿔 사슴 처치)", "ウェーブ550突破（水晶角の大鹿撃破）", "Reach wave 550 (Crystal Antler Stag)"), goal: 550, val: () => Math.max(store.best, expBest()), r: 6000 },
+  { id: 'w600', icon: 'chest', name: L("웨이브 600 돌파 (사계의 여제 처치, 6부 클리어)", "ウェーブ600突破（四季の女帝撃破・第6部クリア）", "Reach wave 600 (Empress of Seasons, Part 6 clear)"), goal: 600, val: () => Math.max(store.best, expBest()), r: 7000 });
+// 부 데이터표: 마지막 웨이브 보스를 잡으면 클리어 플래그·GA·배너. 7~10부는 여기 한 줄씩 추가
+const W_PARTS = [
+  { n: 6, last: 600, fin: 'p6_seasonqueen', banner: L("6부 클리어! 사계의 여제 처치", "第6部クリア！四季の女帝撃破", "PART 6 CLEAR! Empress of Seasons defeated"), sub: L("자연의 분노를 잠재웠어요. 더 깊은 세계가 기다려요", "自然の怒りを鎮めた！さらに深い世界が待っている", "Nature's fury is calmed. A deeper world awaits") },
+];
+const w6Q = e => e.bk === 'p6_seasonqueen';
+const w6Ph = e => w6Q(e) ? (e.hp < e.max * 0.25 ? 4 : e.hp < e.max * 0.5 ? 3 : e.hp < e.max * 0.75 ? 2 : 1) : 0;
+const W6_SEASON = { 1: ['p6_stag', 'p6_stormserpent'], 2: ['p6_phoenix', 'p6_firewolf'], 3: ['p6_scorpion', 'p6_roc'], 4: ['p6_mammoth', 'p6_behemoth'] };
+const w6Has = (e, m) => e.bk === m || (w6Q(e) && (W6_SEASON[w6Ph(e)] || []).includes(m));
+const w6Boss = () => S.enemies.find(o => o.boss && !o.dead && W6[o.bk]);
+const w6Pulse = (e, col, r1) => S.fx.push({ k: 'shock', x: e.x, y: e.y - 26, col, r0: 8, r1: r1 || 80, w: 5, t: 0.45, max: 0.45 });
+const W6_HZ = { lava: ['#ff6a2a', L('용암', '溶岩', 'LAVA')], sand: ['#e0b46a', L('모래', '砂', 'SAND')], spike: ['#8ff0e0', L('가시', 'トゲ', 'SPIKE')], snow: ['#eaf6ff', L('눈', '雪', 'SNOW')], crack: ['#a07850', L('균열', '亀裂', 'CRACK')], bolt: ['#ffe066', '⚡'] };
+const w6Free = (pred) => [...Array(COLS * ROWS).keys()].filter(i => !(S.w6c && S.w6c[i]) && pred(i)).sort(() => Math.random() - 0.5);
+function w6Set(i, k, t, extra = {}) { if (!S.w6c) S.w6c = {}; S.w6c[i] = Object.assign({ k, t, tele: 0, hp: 0 }, extra); }
+const w6Count = k => S.w6c ? Object.values(S.w6c).filter(c => c.k === k && !(c.tele > 0)).length : 0;
+const w6InLane = (e, ln) => { const [d0, len] = LANES()[ln], d = ((e.d % PER) + PER) % PER; return d >= d0 && d <= d0 + len; };
+function w6Lava(e, n) { for (const i of w6Free(() => true).slice(0, Math.max(0, Math.min(n, 4 - w6Count('lava'))))) w6Set(i, 'lava', 6, { tele: 1.0 }); sfx('boom'); }
+function w6Sand(e, n) { for (const i of w6Free(i => !!S.units[i]).concat(w6Free(i => !S.units[i])).slice(0, n)) w6Set(i, 'sand', 12, { hp: 2 }); sfx('poof'); flash(L('모래에 묻혔어요! 두 번 눌러 파내요', '砂に埋もれた！2回タップで掘り出そう', 'Buried in sand! Tap twice to dig out'), '#e0b46a', 1.6); }
+function w6Spike(e, n) { for (const i of w6Free(i => !S.units[i]).slice(0, Math.max(0, Math.min(n, 6 - w6Count('spike'))))) w6Set(i, 'spike', 999); sfx('shatter'); }
+function w6Avalanche(e) { const c = Math.floor(Math.random() * COLS); for (let r = 0; r < ROWS; r++) { const i = r * COLS + c; if (!S.w6c || !S.w6c[i] || S.w6c[i].k !== 'spike') w6Set(i, 'snow', 4, { hp: 1, tele: 0.8 }); } sfx('thud'); addShake(0.3); flash(L('눈사태! 한 번 눌러 눈을 치워요', '雪崩！1回タップで雪をどけよう', 'Avalanche! Tap once to clear the snow'), '#eaf6ff', 1.6); }
+function w6Quake(e) { const occ = S.units.map((u, i) => u ? i : -1).filter(i => i >= 0).sort(() => Math.random() - 0.5); for (let k = 0; k + 1 < Math.min(4, occ.length); k += 2) { const a = occ[k], b = occ[k + 1]; [S.units[a], S.units[b]] = [S.units[b], S.units[a]]; } const c = w6Free(() => true)[0]; if (c != null) w6Set(c, 'crack', 6); selected = -1; addShake(0.5); sfx('bigboom'); flash(L('대지진! 영웅 자리가 바뀌었어요', '大地震！ヒーローの位置が入れ替わった', 'Earthquake! Heroes were shuffled'), '#c8a080', 1.6); }
+function w6Bolt(e, n) { for (const i of w6Free(i => !!S.units[i]).slice(0, n)) w6Set(i, 'bolt', 1.6, { u: S.units[i] }); sfx('zap'); }
+function w6Pin(e, n) { const occ = S.units.map((u, i) => u ? i : -1).filter(i => i >= 0).sort(() => Math.random() - 0.5).slice(0, n); for (const i of occ) { const u = S.units[i]; u.blockT = Math.max(u.blockT || 0, 2.5); u.atk = null; const [cx, cy] = cellCenter(i); S.fx.push({ k: 'shock', x: cx, y: cy, col: '#9fb4ff', r0: 6, r1: 28, w: 4, t: 0.35, max: 0.35 }); } sfx('thud'); }
+function w6Gust(e) { const r = Math.floor(Math.random() * ROWS), row = [...Array(COLS).keys()].map(c => S.units[r * COLS + c]); for (let c = 0; c < COLS; c++) S.units[r * COLS + c] = row[(c + COLS - 1) % COLS]; selected = -1; sfx('poof'); flash(L('돌풍! 한 줄이 옆으로 밀렸어요', '突風！1列が横にずれた', 'Gust! A row got pushed sideways'), '#9fb4ff', 1.4); }
+function w6Flood(e) { S.w6flood = { lane: Math.floor(Math.random() * 4), t: 6 }; sfx('poof'); flash(L('해일! 물에 잠긴 길에서 몬스터가 빨라져요 · 얼음 공격으로 끝내요', '津波！水没した道でモンスターが速くなる・氷で止めよう', 'Tidal surge! Monsters speed up in the flooded lane. Ice ends it'), '#4ac8ff', 1.8); }
+function w6Fire(e) { if (!S.w6fire) S.w6fire = []; if (S.w6fire.length >= 3) return; const d0 = Math.random() * PER; S.w6fire.push({ d0, d1: d0 + 120, t: 8 }); sfx('boom'); }
+function w6Clear() { S.w6c = null; S.w6flood = null; S.w6fire = null; }
+function w6PartFlags() { const o = {}; for (const n of [6, 7, 8, 9, 10]) o['cleared' + n] = !!(S && S['cleared' + n]); return o; }
+{ const f0 = w3Spawn; w3Spawn = function (e) { f0(e); if (!W6[e.bk]) return;
+  w6Clear(); Object.assign(e, { phase: 1, w4spd: 1, lavaT: 3, floodT: 4, pinT: 4, gustT: 9, sandT: 4, spikeT: 3, avaT: 5, fireT: 3, quakeT: 6, boltT: 4, eggT: 0, reborn: 0, invT: 0 }); }; }
+{ const f0 = w3Dmg; w3Dmg = function (e, dmg, showNum, crit) {
+  dmg = f0(e, dmg, showNum, crit); if (dmg == null || !W6[e.bk]) return dmg;
+  if (e.invT > 0) return null;
+  const src = S.srcType;
+  if (e.eggT > 0) dmg *= 2;
+  if (w6Has(e, 'p6_stag')) { const n = w6Count('spike'); if (n) dmg *= 1 - 0.06 * n; }
+  if (w6Has(e, 'p6_scorpion') && w6Count('sand') >= 3) dmg *= 0.75;
+  if (S.w6flood && src === 'ice') { S.w6flood = null; w6Pulse(e, '#bfefff', 90); w3Fl(e, L('해일 정지!', '津波停止！', 'SURGE FROZEN!')); }
+  if (w6Has(e, 'p6_phoenix') && !e.reborn && e.hp - dmg <= 0) { e.reborn = 1; e.eggT = 3; e.hp = e.max * 0.15; e.stunT = Math.max(e.stunT || 0, 3); w6Pulse(e, '#ffb24a', 110); sfx('boss'); banner(L('불새가 알이 됐어요!', '不死鳥が卵に！', 'The Phoenix became an egg!'), L('3초 안에 깨세요! 못 깨면 체력 40%로 부활', '3秒以内に割ろう！割れないとHP40%で復活', 'Crack it in 3s or it revives at 40% HP'), '#ffb24a', 2); return null; }
+  return dmg; }; }
+{ const f0 = w3Tick; w3Tick = function (e, dt) {
+  f0(e, dt); if (!W6[e.bk] || e.down) return;
+  if (!e.w6bt && S.mode !== 'boss' && S.bossT > 0) { e.w6bt = 1; const add = w6Q(e) ? 50 : 5; S.bossT += add; S.bossMax = (S.bossMax || TUNE.bossTime) + add; }
+  if (e.invT > 0) { e.invT -= dt; e.stunT = Math.max(e.stunT || 0, 0.1); }
+  if (w6Q(e)) { const ph = w6Ph(e); if (ph > (e.phase || 1)) { e.phase = ph; e.invT = 1.2; w6Clear(); flashScreen(0.45, ['#ffe3f0', '#ffd6a0', '#ffcf8a', '#eaf6ff'][ph - 1]); addShake(0.5); sfx('boss');
+    banner([L('봄', '春', 'Spring'), L('여름', '夏', 'Summer'), L('가을', '秋', 'Autumn'), L('겨울', '冬', 'Winter')][ph - 1] + L('의 시련!', 'の試練！', ' trial!'), [L('수정 가시와 낙뢰', '水晶のトゲと落雷', 'Crystal spikes and lightning'), L('용암과 산불', '溶岩と山火事', 'Lava and wildfire'), L('모래폭풍과 돌풍', '砂嵐と突風', 'Sandstorm and gusts'), L('눈사태와 대지진', '雪崩と大地震', 'Avalanche and earthquake')][ph - 1], '#ffb3d9', 2);
+    if (ph === 4 && S.mode !== 'boss') { S.bossT += 20; S.bossMax += 20; } } }
+  if (e.eggT > 0) { e.eggT -= dt; e.stunT = Math.max(e.stunT || 0, 0.1); if (e.eggT <= 0 && e.hp > 0) { e.hp = e.max * 0.4; e.stunT = 0; w6Pulse(e, '#ff6a2a', 120); sfx('boss'); w3Fl(e, L('부활 40%', '復活 40%', 'REBORN 40%'), 1); } }
+  const tm = (key, iv, fn) => { e[key] -= dt; e.warn = e.warn || e[key] < 0.8; if (e[key] <= 0) { e[key] = iv * (w6Q(e) ? 1.15 : 1); fn(); } };
+  if (w6Has(e, 'p6_phoenix')) tm('lavaT', 6, () => w6Lava(e, 2));
+  if (w6Has(e, 'p6_leviathan')) { tm('floodT', 8, () => w6Flood(e)); if (S.w6flood && w6InLane(e, S.w6flood.lane)) e.hp = Math.min(e.max, e.hp + e.max * 0.01 * dt); }
+  if (w6Has(e, 'p6_roc')) { tm('pinT', 7, () => w6Pin(e, 3)); tm('gustT', 11, () => w6Gust(e)); }
+  if (w6Has(e, 'p6_scorpion')) tm('sandT', 9, () => w6Sand(e, 3));
+  if (w6Has(e, 'p6_stag')) tm('spikeT', 5, () => w6Spike(e, 2));
+  if (w6Has(e, 'p6_mammoth')) tm('avaT', 8, () => w6Avalanche(e));
+  if (w6Has(e, 'p6_firewolf')) tm('fireT', 7, () => w6Fire(e));
+  if (w6Has(e, 'p6_behemoth')) tm('quakeT', 10, () => w6Quake(e));
+  if (w6Has(e, 'p6_stormserpent')) tm('boltT', 6, () => w6Bolt(e, 2));
+}; }
+// 6부 전역 위험 요소: 보스 틱에서 프레임당 한 번 (칸 타이머, 영웅 묶기, 길 위 몬스터 속도·회복)
+{ const f0 = w3Tick; let lastT = -1; w3Tick = function (e, dt) {
+  f0(e, dt); if (!e.boss || !W6[e.bk] || S.time === lastT) return; lastT = S.time;
+  if (S.w6c) for (const k of Object.keys(S.w6c)) { const c = S.w6c[k], i = +k, u = S.units[i];
+    if (c.tele > 0) { c.tele -= dt; if (c.tele <= 0 && c.k === 'bolt') { const [cx, cy] = cellCenter(i); S.fx.push({ k: 'shock', x: cx, y: cy, col: '#ffe066', r0: 6, r1: 40, w: 6, t: 0.4, max: 0.4 }); sparks(cx, cy, '#fff3a0', 12, 200); sfx('zap'); } if (c.k !== 'bolt') continue; }
+    c.t -= dt;
+    if (c.k === 'bolt' && c.t <= 0) { const [cx, cy] = cellCenter(i); S.fx.push({ k: 'shock', x: cx, y: cy, col: '#ffe066', r0: 6, r1: 44, w: 7, t: 0.4, max: 0.4 }); sparks(cx, cy, '#fff3a0', 14, 220); sfx('zap');
+      if (u) { u.blockT = Math.max(u.blockT || 0, 2.5); u.atk = null; } else if (c.u && S.units.includes(c.u)) { c.u.w6buffT = 5; flash(L('번개를 피했어요! 공격력 +30%', '落雷を回避！攻撃力 +30%', 'Dodged! ATK +30%'), '#ffe066', 1.2); }
+      delete S.w6c[k]; continue; }
+    if (c.k === 'spike' && u) { const [cx, cy] = cellCenter(i); shardsFx(cx, cy, 8, '#bff8ee'); sfx('shatter'); delete S.w6c[k]; continue; }
+    if (c.t <= 0) { delete S.w6c[k]; continue; }
+    if (u && (c.k === 'lava' || c.k === 'snow' || c.k === 'crack')) { u.blockT = Math.max(u.blockT || 0, 0.12); u.atk = null; } }
+  for (const u of S.units) if (u && u.w6buffT > 0) u.w6buffT -= dt;
+  if (S.w6flood) { S.w6flood.t -= dt; if (S.w6flood.t <= 0) S.w6flood = null; }
+  if (S.w6fire) S.w6fire = S.w6fire.filter(f => (f.t -= dt) > 0);
+  for (const o of S.enemies) { if (o.boss || o.dead || (o.w4spd ?? 1) === 0 || o.totem || o.w5banner) continue; let m = 1; if (S.w6flood && w6InLane(o, S.w6flood.lane)) m *= 1.4;
+    if (S.w6fire && S.w6fire.length) { const d = ((o.d % PER) + PER) % PER; if (S.w6fire.some(f => d >= f.d0 && d <= f.d1 || d + PER <= f.d1)) { m *= 1.35; o.hp = Math.min(o.max, o.hp + o.max * 0.01 * dt); } }
+    o.w4spd = m; }
+}; }
+{ const st0 = stats; stats = function (u) { const r = st0(u); if (!S || !u || !(u.w6buffT > 0 || S.w6c)) return r; let rate = r.rate, dmg = r.dmg; if (u.w6buffT > 0) dmg *= 1.3; if (S.w6c) { const i = S.units.indexOf(u), c = i >= 0 && S.w6c[i]; if (c && c.k === 'sand' && !(c.tele > 0)) rate *= 2.5; } return (rate === r.rate && dmg === r.dmg) ? r : Object.assign({}, r, { rate, dmg }); }; }
+{ const s0 = skUsed; skUsed = function (...a) { s0(...a); if (S && S.w6fire && S.w6fire.length) { S.w6fire = []; flash(L('스킬로 산불을 껐어요!', 'スキルで山火事を消した！', 'Skill put out the wildfire!'), '#8fe3ff', 1.2); } }; }
+{ const f0 = w3Draw; w3Draw = function (e, h) {
+  f0(e, h); if (!W6[e.bk]) return;
+  let ty = e.y - h - 10; const tag = (s, col) => { text(s, e.x, ty, 11, col, 'center', 3); ty -= 13; };
+  if (e.invT > 0 || e.eggT > 0) { ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = e.eggT > 0 ? '#ffb24a' : '#fff3c8'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(e.x, e.y - h * 0.45, h * 0.55, h * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  if (e.eggT > 0) tag(L('알 ', '卵 ', 'EGG ') + e.eggT.toFixed(1), '#ffd27a');
+  if (w6Has(e, 'p6_stag') && w6Count('spike')) tag(L('가시 ', 'トゲ ', 'Spikes ') + w6Count('spike') + ' · -' + 6 * w6Count('spike') + '%', '#8ff0e0');
+  if (w6Has(e, 'p6_scorpion') && w6Count('sand') >= 3) tag(L('모래폭풍 -25%', '砂嵐 -25%', 'Sandstorm -25%'), '#e0b46a');
+  if (w6Q(e)) tag([L('봄', '春', 'Spring'), L('여름', '夏', 'Summer'), L('가을', '秋', 'Autumn'), L('겨울', '冬', 'Winter')][w6Ph(e) - 1], '#ffb3d9');
+  // 길 위험: 홍수 줄, 산불 구간
+  const seg = (d0, d1, col, w, a) => { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); for (let d = d0; d <= d1; d += 8) { const [x, y] = pathPos(d % PER); d === d0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.restore(); };
+  if (S.w6flood) { const [d0, len] = LANES()[S.w6flood.lane]; seg(d0, d0 + len, '#4ac8ff', 26, 0.35 + 0.1 * Math.sin(T * 6)); }
+  if (S.w6fire) for (const f of S.w6fire) { seg(f.d0, f.d1, '#ff7a2a', 22, 0.4 + 0.15 * Math.sin(T * 14)); for (let d = f.d0; d < f.d1; d += 30) { const [x, y] = pathPos(d % PER); text('🔥', x, y - 6 + 2 * Math.sin(T * 9 + d), 14, '#fff', 'center', 0); } }
+  // 보드 칸 위험
+  if (S.w6c) for (const k of Object.keys(S.w6c)) { const c = S.w6c[k], [cx, cy] = cellCenter(+k), col = W6_HZ[c.k][0], s = CELL - 6;
+    ctx.save(); if (c.tele > 0) { ctx.globalAlpha = 0.25 + 0.25 * Math.sin(T * 24); ctx.strokeStyle = col; ctx.lineWidth = 3; rr(cx - s / 2, cy - s / 2, s, s, 9); ctx.stroke(); }
+    else { ctx.globalAlpha = c.k === 'spike' ? 0.85 : c.k === 'bolt' ? 0.2 + 0.2 * Math.sin(T * 20) : 0.42; ctx.fillStyle = col; rr(cx - s / 2, cy - s / 2, s, s, 9); ctx.fill();
+      if (c.k === 'spike') { ctx.globalAlpha = 1; ctx.fillStyle = '#d8fff8'; ctx.strokeStyle = '#3fb8a8'; ctx.lineWidth = 2; for (const dx of [-10, 0, 10]) { ctx.beginPath(); ctx.moveTo(cx + dx - 6, cy + 12); ctx.lineTo(cx + dx, cy - 14 + Math.abs(dx) * 0.6); ctx.lineTo(cx + dx + 6, cy + 12); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+      if (c.k === 'crack') { ctx.globalAlpha = 0.9; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 16, cy - 14); ctx.lineTo(cx - 3, cy - 2); ctx.lineTo(cx - 8, cy + 6); ctx.lineTo(cx + 14, cy + 16); ctx.moveTo(cx - 3, cy - 2); ctx.lineTo(cx + 12, cy - 10); ctx.stroke(); } }
+    ctx.restore();
+    if (!(c.tele > 0)) { const lab = c.k === 'sand' || c.k === 'snow' ? W6_HZ[c.k][1] + ' ' + '👆'.repeat(Math.max(1, c.hp)) : c.k === 'bolt' ? '⚡' + c.t.toFixed(1) : c.k === 'spike' ? '' : W6_HZ[c.k][1]; if (lab) text(lab, cx, cy - CELL / 2 + 9, 10, c.k === 'snow' ? '#2a4a6a' : '#fff', 'center', 3); } }
+}; }
+{ const f0 = w3Kill; w3Kill = function (e) {
+  f0(e); if (W6[e.bk]) { w6Clear(); for (const u of S.units) if (u) u.w6buffT = 0; }
+  for (const p of W_PARTS) if (e.bk === p.fin && S.wave >= p.last && !S['cleared' + p.n] && S.mode !== 'boss') {
+    S['cleared' + p.n] = true; try { localStorage.setItem('sd_clear' + p.n, '1'); } catch (_) {}
+    track('game_clear' + p.n, { wave: S.wave, play_sec: Math.round(S.time), deck: TYPE_KEYS.join(','), gm: S.mode });
+    setTimeout(() => { if (screen !== 'play') return; banner(p.banner, p.sub, '#ffd166', 3.2); flashScreen(0.4, '#fff3c8'); sfx('jackpot'); buzz([40, 60, 80]); for (let k = 0; k < 16; k++) setTimeout(() => { if (screen === 'play') burst(60 + Math.random() * 240, 140 + Math.random() * 300, ['#ffd166', '#ff9ad5', '#8fe3ff', '#9be36d'][k % 4], 14); }, k * 120); }, 700);
+  }
+}; }
+// 모래·눈 칸 탭: 끌기·합치기는 그대로 되고, 누를 때마다 칸 체력을 1씩 깎음
+cv.addEventListener('pointerdown', ev => { if (screen !== 'play' || paused || !S || !S.w6c) return; const [x, y] = pos(ev), i = cellAt(x, y), c = i >= 0 && S.w6c[i]; if (!c || !(c.k === 'sand' || c.k === 'snow') || c.tele > 0) return; c.hp--; const [cx, cy] = cellCenter(i); puffs(cx, cy, 6, c.k === 'sand' ? '224,180,106' : '234,246,255', 8); sfx('click'); buzz(10); if (c.hp <= 0) { delete S.w6c[i]; sfx('poof'); } }, true);
+
+// ===== 7부 (웨이브 601~700, v3.1.0): 기계·차원 공장. 해킹·드론·방화벽·과열·EMP·분신·감염·중력장·버그 패치 =====
+THEMES.push(
+  { id: 'p7_neoncity', mus: 'castle', bg: 'bg_p7_neoncity', name: L("네온 도시", "ネオンシティ", "Neon City"), path: ['#8a8fb0', '#8a8fb0', '#5ff0ff80'] },
+  { id: 'p7_dataocean', mus: 'sea', bg: 'bg_p7_dataocean', name: L("데이터 바다", "データの海", "Data Ocean"), path: ['#7aa6c4', '#7aa6c4', '#a6ffef80'] },
+  { id: 'p7_orbital', mus: 'sky', bg: 'bg_p7_orbital', name: L("궤도 정거장", "軌道ステーション", "Orbital Station"), path: ['#a3a9be', '#a3a9be', '#ffd36b80'] },
+  { id: 'p7_robofoundry', mus: 'lava', bg: 'bg_p7_robofoundry', name: L("로봇 주조소", "ロボット鋳造所", "Robot Foundry"), path: ['#9a8f86', '#9a8f86', '#ffe27a80'] },
+  { id: 'p7_holoarcade', mus: 'crystal', bg: 'bg_p7_holoarcade', name: L("홀로그램 오락실", "ホログラム遊技場", "Hologram Arcade"), path: ['#9c94c4', '#9c94c4', '#7affd680'] },
+  { id: 'p7_quantumlab', mus: 'crystal', bg: 'bg_p7_quantumlab', name: L("양자 연구소", "量子研究所", "Quantum Lab"), path: ['#9fc7bd', '#9fc7bd', '#f0f8ff80'] },
+  { id: 'p7_circuitjungle', mus: 'forest', bg: 'bg_p7_circuitjungle', name: L("회로 숲", "回路の森", "Circuit Forest"), path: ['#87a68a', '#87a68a', '#5ff0ff80'] },
+  { id: 'p7_mirrorgrid', mus: 'sky', bg: 'bg_p7_mirrorgrid', name: L("차원 격자", "次元グリッド", "Dimension Grid"), path: ['#a7a3c7', '#a7a3c7', '#ff8ad880'] },
+  { id: 'p7_satellitebay', mus: 'sky', bg: 'bg_p7_satellitebay', name: L("위성 정박지", "衛星ドック", "Satellite Bay"), path: ['#a8adb8', '#a8adb8', '#ffb34a80'] },
+  { id: 'p7_coreengine', mus: 'chaos', bg: 'bg_p7_coreengine', name: L("차원 엔진 심장부", "次元エンジン中枢", "Dimension Engine Core"), path: ['#9b8fa6', '#9b8fa6', '#7ae7ff80'] });
+Object.assign(BOSSES, {
+  p7_hacker: { spr: 'p7_hacker', h: 60, hp: 1, name: L("해커 여왕", "ハッカー女王", "Hacker Queen"), hint: L("영웅 자리를 뒤섞어요! 다시 합치기 좋게 정리해요", "ヒーローの位置を入れ替える！並べ直そう", "Swaps your heroes! Rearrange them") },
+  p7_dronemother: { spr: 'p7_dronemother', h: 60, hp: 1, name: L("드론 모함", "ドローン母艦", "Drone Carrier"), hint: L("드론이 공격을 막아요! 드론부터 떨어뜨려요", "ドローンが攻撃を防ぐ！先にドローンを落とそう", "Drones block shots! Shoot them down first") },
+  p7_firewall: { spr: 'p7_firewall', h: 60, hp: 1, name: L("방화벽 골렘", "ファイアウォール・ゴーレム", "Firewall Golem"), hint: L("방화벽은 마법 영웅만 뚫어요", "ファイアウォールは魔法ヒーローだけが破れる", "Only magic heroes break the firewall") },
+  p7_overclock: { spr: 'p7_overclock', h: 60, hp: 1, name: L("오버클럭 기관사", "オーバークロック機関士", "Overclock Engineer"), hint: L("치명타가 터질수록 몬스터가 빨라져요", "会心が出るほどモンスターが速くなる", "Crits speed up monsters") },
+  p7_empshade: { spr: 'p7_empshade', h: 60, hp: 1, name: L("EMP 그림자", "EMPシャドウ", "EMP Shade"), hint: L("EMP! 잠시 스킬을 쓸 수 없어요", "EMP！しばらくスキルが使えない", "EMP! Skills are disabled briefly") },
+  p7_decoyking: { spr: 'p7_decoyking', h: 60, hp: 1, name: L("분신 사령관", "分身司令官", "Decoy Commander"), hint: L("진짜는 하나뿐! 분신에 속지 마세요", "本物はひとつだけ！分身にだまされるな", "Only one is real! Ignore the decoys") },
+  p7_virusbloom: { spr: 'p7_virusbloom', h: 60, hp: 1, name: L("바이러스 꽃", "ウイルスフラワー", "Virus Bloom"), hint: L("감염된 몬스터가 퍼져요! 빨리 정리해요", "感染モンスターが広がる！早めに倒そう", "Infection spreads! Clear it fast") },
+  p7_gravitycore: { spr: 'p7_gravitycore', h: 60, hp: 1, name: L("중력 코어", "グラビティコア", "Gravity Core"), hint: L("중력장 안에서는 투사체가 느려져요", "重力場では弾が遅くなる", "Projectiles slow inside the gravity field") },
+  p7_codeweaver: { spr: 'p7_codeweaver', h: 60, hp: 1, name: L("코드 직조사", "コード織り師", "Code Weaver"), hint: L("영웅 강화가 잠깐 뒤집혀요! 소환과 합체로 버텨요", "強化が一時的に反転！召喚と合体でしのごう", "Upgrades get inverted briefly! Summon and merge") },
+  p7_dimensionking: { spr: 'p7_dimensionking', h: 66, hp: 1, name: L("차원의 지배자", "次元の支配者", "Dimension Overlord"), hint: L("4부 기믹을 섞어 써요! 7부 마지막 보스", "7部の最終ボス！ギミックを組み合わせてくる", "Part 7 finale! Mixed tech gimmicks") }
+});
+const W7 = { p7_hacker: 1, p7_dronemother: 1, p7_firewall: 1, p7_overclock: 1, p7_empshade: 1, p7_decoyking: 1, p7_virusbloom: 1, p7_gravitycore: 1, p7_codeweaver: 1, p7_dimensionking: 1 };
+BOSS_ORDER.push(...Object.keys(W7)); Object.assign(W3, W7); LATE_IMGS.push(...Object.keys(W7));
+ACH.push(
+  { id: 'w650', icon: 'chest', name: L("웨이브 650 돌파 (EMP 그림자 처치)", "ウェーブ650突破（EMPシャドウ撃破）", "Clear wave 650 (EMP Shade)"), goal: 650, val: () => Math.max(store.best, expBest()), r: 8000 },
+  { id: 'w700', icon: 'chest', name: L("웨이브 700 돌파 (차원의 지배자 처치, 7부 클리어)", "ウェーブ700突破（次元の支配者撃破・第7部クリア）", "Clear wave 700 (Dimension Overlord, Part 7)"), goal: 700, val: () => Math.max(store.best, expBest()), r: 9000 });
+W_PARTS.push({ n: 7, last: 700, fin: 'p7_dimensionking', banner: L("7부 클리어! 차원의 지배자 처치", "第7部クリア！次元の支配者撃破", "PART 7 CLEAR! Dimension Overlord defeated"), sub: L("차원 엔진이 멈췄어요. 이제 꿈의 세계로", "次元エンジンが止まった。次は夢の世界へ", "The dimension engine has stopped. On to the world of dreams") });
+const w7K = e => e.bk === 'p7_dimensionking';
+const w7Ph = e => w7K(e) ? (e.hp < e.max * 0.33 ? 3 : e.hp < e.max * 0.66 ? 2 : 1) : 0;
+const W7_PH = { 1: ['p7_dronemother', 'p7_empshade'], 2: ['p7_firewall', 'p7_hacker'], 3: ['p7_decoyking', 'p7_overclock'] };
+const w7Has = (e, m) => e.bk === m || (w7K(e) && (W7_PH[w7Ph(e)] || []).includes(m));
+const w7Boss = () => S.enemies.find(o => o.boss && !o.dead && W7[o.bk]);
+const W7_ROLE = ['magic', 'ranged', 'melee'], W7_ROLE_N = { magic: L('마법', '魔法', 'Magic'), ranged: L('원거리', '遠距離', 'Ranged'), melee: L('근접', '近接', 'Melee') };
+const w7Proj = t => !!t && (W5_GRP.magic.includes(t) || W5_GRP.ranged.includes(t));
+function w7Hack(e, pairs) { const occ = S.units.map((u, i) => u ? i : -1).filter(i => i >= 0).sort(() => Math.random() - 0.5); if (occ.length < 2) return; for (let k = 0; k + 1 < Math.min(pairs * 2, occ.length); k += 2) { const a = occ[k], b = occ[k + 1]; [S.units[a], S.units[b]] = [S.units[b], S.units[a]]; for (const i of [a, b]) { const u = S.units[i]; u.blockT = Math.max(u.blockT || 0, 0.6); u.atk = null; const [cx, cy] = cellCenter(i); S.fx.push({ k: 'shock', x: cx, y: cy, col: '#ff5fd2', r0: 6, r1: 30, w: 4, t: 0.35, max: 0.35 }); } } selected = -1; sfx('zap'); flash(L('해킹! 영웅 자리가 바뀌었어요', 'ハッキング！ヒーローの位置が入れ替わった', 'Hacked! Heroes swapped places'), '#ff5fd2', 1.4); }
+function w7Decoy(e, n) { if (!e.w7dec) e.w7dec = []; for (let k = 0; k < n; k++) { const i0 = S.enemies.length; spawnMinion('slime', e, 1, 1); const o = S.enemies[i0]; if (!o) continue; o.hp = o.max = Math.max(1, e.max * 0.01); o.w7decoy = e; o.d = Math.max(0, e.d + (k - 1) * 60 + (Math.random() - 0.5) * 20); o.w4spd = 1; e.w7dec.push(o); } const al = e.w7dec.filter(o => !o.dead); if (al.length) { const o = al[Math.floor(Math.random() * al.length)]; [e.d, o.d] = [o.d, e.d]; } sfx('poof'); flash(L('분신! 진짜를 찾아요', '分身！本物を探せ', 'Decoys! Find the real one'), '#6fffc8', 1.4); }
+const w7DecN = e => (e.w7dec || []).filter(o => !o.dead && o.hp > 0).length;
+{ const f0 = w3Spawn; w3Spawn = function (e) { f0(e); if (!W7[e.bk]) return;
+  Object.assign(e, { phase: 1, w4spd: 1, hackT: 5, droneT: 2, drones: [], fw: 0, fwRole: 0, fwVuln: 0, heat: 0, empT: 6, empWarn: 0, decTh: [0.75, 0.5, 0.25], w7dec: [], virT: 3, sprT: 2, gravT: 6, bugT: 7, invT: 0 });
+  S.w7emp = 0; S.w7bug = 0; if (w7Has(e, 'p7_firewall')) e.fw = e.max * 0.15; if (w7K(e)) { e.drones = [{ hp: e.max * 0.02, a: 0 }, { hp: e.max * 0.02, a: Math.PI }]; } }; }
+{ const f0 = w3Dmg; w3Dmg = function (e, dmg, showNum, crit) {
+  dmg = f0(e, dmg, showNum, crit); if (dmg == null || !W7[e.bk]) return dmg;
+  if (e.invT > 0) return null;
+  const src = S.srcType;
+  if (crit && w7Has(e, 'p7_overclock')) e.heat = Math.min(40, (e.heat || 0) + (w7K(e) ? 1.5 : 1));
+  if (w7Has(e, 'p7_dronemother') && e.drones && e.drones.length && src !== 'skill' && Math.random() < 0.6) { const dr = e.drones[0]; dr.hp -= dmg; if (dr.hp <= 0) { e.drones.shift(); const [x, y] = [e.x + Math.cos(dr.a) * 46, e.y - 30 + Math.sin(dr.a) * 20]; sparks(x, y, '#a6ffef', 10, 180); sfx('shatter'); } if (showNum && Math.random() < 0.05) w3Fl(e, L('드론 방어', 'ドローン防御', 'DRONE BLOCK')); return null; }
+  if (w7Has(e, 'p7_firewall')) {
+    if (e.fw > 0) { const role = W7_ROLE[e.fwRole % 3]; if (src === 'skill' || (src && W5_GRP[role].includes(src))) { e.fw -= dmg; if (e.fw <= 0) { e.fw = 0; e.fwVuln = 10; w6Pulse(e, '#ffd36b', 110); sfx('shatter'); w3Fl(e, L('방화벽 해제!', 'ファイアウォール突破！', 'FIREWALL DOWN!'), 1); } return null; } if (showNum && Math.random() < 0.05) w3Fl(e, W7_ROLE_N[role] + L('만!', 'のみ！', ' only!')); return null; }
+    if (e.fwVuln > 0) dmg *= 1.25; }
+  if (w7Has(e, 'p7_overclock') && e.heat >= 30) dmg *= 0.8;
+  if (w7Has(e, 'p7_decoyking') && w7DecN(e) >= 2) dmg *= 0.3;
+  if (w7Has(e, 'p7_gravitycore') && w7Proj(src)) dmg *= 0.7;
+  return dmg; }; }
+{ const f0 = w3Tick; w3Tick = function (e, dt) {
+  f0(e, dt); if (!W7[e.bk] || e.down) return;
+  if (!e.w7bt && S.mode !== 'boss' && S.bossT > 0) { e.w7bt = 1; const add = w7K(e) ? 20 : 5; S.bossT += add; S.bossMax = (S.bossMax || TUNE.bossTime) + add; }
+  if (e.invT > 0) { e.invT -= dt; e.stunT = Math.max(e.stunT || 0, 0.1); }
+  if (w7K(e)) { const ph = w7Ph(e); if (ph > (e.phase || 1)) { e.phase = ph; e.invT = 1.2; flashScreen(0.45, ph === 3 ? '#ffb0b0' : '#c7d6ff'); addShake(0.5); sfx('boss');
+    banner(L('차원의 지배자 ' + ph + '단계!', '次元の支配者 第' + ph + '形態！', 'Dimension Overlord phase ' + ph + '!'), ph === 2 ? L('방화벽과 해킹', 'ファイアウォールとハッキング', 'Firewall and hacking') : L('분신과 과열', '分身とオーバークロック', 'Decoys and overclock'), '#ff6a6a', 2);
+    if (ph === 2) { e.drones = []; e.fw = e.max * 0.15; e.fwRole = 0; } if (ph === 3) { e.fw = 0; w7Decoy(e, 2); if (S.mode !== 'boss') { S.bossT += 15; S.bossMax += 15; } } } }
+  const tm = (key, iv, fn) => { e[key] -= dt; e.warn = e.warn || e[key] < 0.8; if (e[key] <= 0) { e[key] = iv; fn(); } };
+  if (w7Has(e, 'p7_hacker')) tm('hackT', w7K(e) ? 10 : 8, () => w7Hack(e, !w7K(e) && e.hp < e.max * 0.5 ? 2 : 1));
+  if (w7Has(e, 'p7_dronemother')) { const cap = w7K(e) ? 2 : 4; for (const d of e.drones) d.a += dt * 2.2; tm('droneT', 6, () => { if (e.drones.length < cap) { e.drones.push({ hp: e.max * 0.02, a: Math.random() * 6.28 }); sfx('zap'); } }); if (!e.w7d0 && !w7K(e)) { e.w7d0 = 1; for (let k = 0; k < 4; k++) e.drones.push({ hp: e.max * 0.02, a: k * 1.57 }); } }
+  if (w7Has(e, 'p7_firewall') && e.fw <= 0 && e.fwVuln > 0) { e.fwVuln -= dt; if (e.fwVuln <= 0) { e.fwRole++; e.fw = e.max * 0.15; w6Pulse(e, '#9fb8ff', 100); sfx('zap'); w3Fl(e, L('방화벽: ', 'ファイアウォール：', 'Firewall: ') + W7_ROLE_N[W7_ROLE[e.fwRole % 3]], 1); } }
+  if (w7Has(e, 'p7_overclock')) e.heat = Math.max(0, (e.heat || 0) - 4 * dt);
+  if (w7Has(e, 'p7_empshade')) { const iv = w7K(e) ? 12 : e.hp < e.max * 0.4 ? 7 : 10; if (e.empWarn > 0) { e.empWarn -= dt; if (e.empWarn <= 0) { S.w7emp = 4; w6Pulse(e, '#b78bff', 200); flashScreen(0.25, '#d8c8ff'); sfx('bigboom'); flash(L('EMP! 4초 동안 스킬을 쓸 수 없어요', 'EMP！4秒間スキルが使えない', 'EMP! Skills disabled for 4s'), '#b78bff', 1.6); } } else tm('empT', iv, () => { e.empWarn = 1; w6Pulse(e, '#b78bff', 60); }); }
+  if (w7Has(e, 'p7_decoyking') && !w7K(e)) for (const th of e.decTh) if (e.hp < e.max * th && !e['dc' + th]) { e['dc' + th] = 1; w7Decoy(e, 3); }
+  if (w7Has(e, 'p7_virusbloom')) { tm('virT', 5, () => { const c = S.enemies.filter(o => !o.boss && !o.dead && !o.w7inf && !o.w7decoy).sort((a, b) => Math.abs(a.d - e.d) - Math.abs(b.d - e.d)).slice(0, 3); for (const o of c) { o.w7inf = 1; o.hp = o.max; } if (c.length) sfx('poof'); });
+    tm('sprT', 2, () => { const inf = S.enemies.filter(o => o.w7inf && !o.dead); for (const o of S.enemies) if (!o.boss && !o.dead && !o.w7inf && !o.w7decoy && inf.some(a => Math.hypot(a.x - o.x, a.y - o.y) < 22)) o.w7inf = 1; }); }
+  if (w7Has(e, 'p7_gravitycore')) { const r = e.hp < e.max * 0.5 ? 140 : 110; e.gravR = r; for (const p of S.proj) if (Math.hypot(p.x - e.x, p.y - (e.y - 20)) < r) p.t -= dt * 0.6;
+    tm('gravT', 9, () => { for (const o of S.enemies) if (!o.boss && !o.dead) { const dd = e.d - o.d; o.d += Math.sign(dd) * Math.min(40, Math.abs(dd)); } w6Pulse(e, '#8ab4ff', r); sfx('thud'); }); }
+  if (w7Has(e, 'p7_codeweaver')) tm('bugT', 12, () => { S.w7bug = e.hp < e.max * 0.5 ? 7 : 5; sfx('zap'); flash(L('버그 패치! 판 강화가 잠깐 거꾸로 · 합체하면 강화 +1', 'バグパッチ！強化が一時反転・合体で強化+1', 'Bug patch! Upgrades inverted. Merge for +1 upgrade'), '#ffb34a', 1.8); });
+}; }
+// 7부 전역 처리: 프레임당 한 번 (EMP·버그 타이머, 감염·과열 몬스터 속도, 스킬 대기 정지)
+{ const f0 = w3Tick; let lastT = -1; w3Tick = function (e, dt) {
+  f0(e, dt); if (!e.boss || !W7[e.bk] || S.time === lastT) return; lastT = S.time;
+  if (S.w7emp > 0) { S.w7emp -= dt; if (S.sk) for (const k of Object.keys(S.sk)) if (S.sk[k] > 0) S.sk[k] += dt; }
+  if (S.w7bug > 0) S.w7bug -= dt;
+  const hm = w7Has(e, 'p7_overclock') ? Math.min(1.6, 1 + (e.heat || 0) * 0.015) : 1; if (w7Has(e, 'p7_overclock')) e.w4spd = hm;
+  for (const o of S.enemies) { if (o.boss || o.dead || (o.w4spd ?? 1) === 0 || o.totem || o.w5banner) continue; o.w4spd = hm * (o.w7inf ? 1.3 : 1); }
+}; }
+{ const st0 = stats; stats = function (u) { const r = st0(u); if (!S || !u || !(S.w7emp > 0 || S.w7bug > 0)) return r; let rate = r.rate, dmg = r.dmg;
+  if (S.w7bug > 0) { const lv = S.lv[u.type] || 0; if (lv) dmg *= Math.max(0.35, 1 - 0.02 * lv); /* 스펙은 강화 보너스 완전 반전이지만 너무 가혹해서 최대 -65%로 */ }
+  if (S.w7emp > 0) { const b = w7Boss(); if (b) { const i = S.units.indexOf(u); if (i >= 0) { const [cx, cy] = cellCenter(i); if (Math.hypot(cx - b.x, cy - b.y) < 120) rate /= 0.7; } } }
+  return (rate === r.rate && dmg === r.dmg) ? r : Object.assign({}, r, { rate, dmg }); }; }
+{ const u0 = useSkill; useSkill = function (k) { if (S && S.w7emp > 0) { flash(L('EMP! ' + Math.ceil(S.w7emp) + '초 뒤에 스킬을 쓸 수 있어요', 'EMP！あと' + Math.ceil(S.w7emp) + '秒', 'EMP! Skills back in ' + Math.ceil(S.w7emp) + 's'), '#b78bff', 1.2); sfx('error'); return; } return u0(k); }; }
+{ const s0 = skUsed; skUsed = function (...a) { s0(...a); const b = S && w7Boss(); if (b && w7Has(b, 'p7_overclock') && b.heat > 0) { b.heat = 0; w3Fl(b, L('과열 초기화', 'ヒート解除', 'HEAT RESET')); } }; }
+{ const m0 = mergeAt; mergeAt = function (i, j) { const r = m0(i, j); if (S && S.w7bug > 0 && S.units[j]) { const t = S.units[j].type; S.lv[t] = (S.lv[t] || 0) + 1; flash(L('버그 틈새! 강화 +1', 'バグの隙！強化+1', 'Exploit! Upgrade +1'), '#ffb34a', 1); } return r; }; }
+{ const k0 = killEnemy; killEnemy = function (e) { const inf = e.w7inf, dec = e.w7decoy; k0(e); if (inf) { const b = w7Boss(); if (b && w7Has(b, 'p7_virusbloom')) { const prev = S.srcType; S.srcType = 'skill'; damage(b, Math.min(b.max * 0.03, teamDps() * 6), true, b.x, b.y - 40); S.srcType = prev; } } }; }
+{ const f0 = w3Draw; w3Draw = function (e, h) {
+  f0(e, h); if (!W7[e.bk]) return;
+  let ty = e.y - h - 10; const tag = (s, col) => { text(s, e.x, ty, 11, col, 'center', 3); ty -= 13; };
+  if (e.invT > 0) { ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#c7d6ff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(e.x, e.y - h * 0.45, h * 0.55, h * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  if (w7Has(e, 'p7_dronemother')) for (const d of e.drones) { const x = e.x + Math.cos(d.a) * 46, y = e.y - 30 + Math.sin(d.a) * 20; ctx.save(); ctx.fillStyle = '#2a3a4a'; ctx.strokeStyle = '#a6ffef'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.29); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#5ff0ff'; ctx.fillRect(x - 11, y - 1.5, 22, 3); ctx.restore(); }
+  if (w7Has(e, 'p7_dronemother') && e.drones.length) tag(L('드론 ', 'ドローン ', 'Drones ') + e.drones.length, '#a6ffef');
+  if (w7Has(e, 'p7_firewall')) { if (e.fw > 0) { const role = W7_ROLE[e.fwRole % 3]; ctx.save(); ctx.globalAlpha = 0.35 + 0.1 * Math.sin(T * 8); ctx.strokeStyle = role === 'magic' ? '#6aa8ff' : role === 'ranged' ? '#7aff9a' : '#ff6a6a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(e.x, e.y - h * 0.45, h * 0.7, 0, 6.29); ctx.stroke(); ctx.restore(); tag(L('방화벽 ', 'FW ', 'Firewall ') + Math.ceil(e.fw / (e.max * 0.15) * 100) + '% · ' + W7_ROLE_N[role] + L('만', 'のみ', ' only'), '#9fb8ff'); } else if (e.fwVuln > 0) tag(L('무방비 +25% ', '無防備 +25% ', 'Exposed +25% ') + e.fwVuln.toFixed(0), '#ffd36b'); }
+  if (w7Has(e, 'p7_overclock')) tag(L('과열 ', 'ヒート ', 'Heat ') + Math.round(e.heat || 0) + (e.heat >= 30 ? ' -20%' : ''), e.heat >= 30 ? '#ff6a4a' : '#ffb34a');
+  if (w7Has(e, 'p7_empshade') && e.empWarn > 0) { ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#b78bff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y - 20, 120 * (1 - e.empWarn), 0, 6.29); ctx.stroke(); ctx.restore(); }
+  if (S.w7emp > 0) tag('EMP ' + S.w7emp.toFixed(1), '#b78bff');
+  if (w7Has(e, 'p7_decoyking')) { const spr = BOSSES[e.bk].spr; for (const o of e.w7dec || []) if (!o.dead && o.hp > 0) sprite(spr, o.x + Math.sin(T * 30 + o.d) * 1.5, o.y + 8, h * 1.05, false, 0.72); if (w7DecN(e) >= 2) tag(L('분신 ', '分身 ', 'Decoys ') + w7DecN(e) + ' · -70%', '#6fffc8'); }
+  if (w7Has(e, 'p7_virusbloom')) { for (const o of S.enemies) if (o.w7inf && !o.dead) { ctx.save(); ctx.globalAlpha = 0.5 + 0.2 * Math.sin(T * 10); ctx.strokeStyle = '#7bff7b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x, o.y - 10, 13, 0, 6.29); ctx.stroke(); ctx.restore(); } }
+  if (w7Has(e, 'p7_gravitycore')) { ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = '#8ab4ff'; ctx.beginPath(); ctx.arc(e.x, e.y - 20, e.gravR || 110, 0, 6.29); ctx.fill(); ctx.restore(); }
+  if (S.w7bug > 0) tag(L('버그 ', 'バグ ', 'Bug ') + S.w7bug.toFixed(1), '#ffb34a');
+}; }
+{ const f0 = w3Kill; w3Kill = function (e) { f0(e); if (W7[e.bk]) { S.w7emp = 0; S.w7bug = 0; for (const o of e.w7dec || []) if (!o.dead) { o.dead = true; puffs(o.x, o.y - 20, 8, '111,255,200', 10); } for (const o of S.enemies) o.w7inf = 0; } }; }
+
+THEMES.push(
+  { id: "p8_kaleido", mus: "crystal", bg: "bg_p8_kaleido", name: L("만화경 회랑", "万華鏡の回廊", "Kaleidoscope Hall"), path: ["#776d84", "#ae9fc0", "rgba(127,240,255,0.5)"] },
+  { id: "p8_hourglass", mus: "lava", bg: "bg_p8_hourglass", name: L("모래시계 사막", "砂時計の砂漠", "Hourglass Desert"), path: ["#7d6c4e", "#b69d72", "rgba(255,241,176,0.5)"] },
+  { id: "p8_upside", mus: "castle", bg: "bg_p8_upside", name: L("거꾸로 도시", "さかさまの街", "Upside-Down Town"), path: ["#6e6b77", "#a09bad", "rgba(255,207,122,0.5)"] },
+  { id: "p8_nightwood", mus: "forest", bg: "bg_p8_nightwood", name: L("악몽의 숲", "悪夢の森", "Nightmare Woods"), path: ["#4c4c5c", "#6e6e86", "rgba(182,255,122,0.5)"] },
+  { id: "p8_origami", mus: "sky", bg: "bg_p8_origami", name: L("종이접기 마을", "折り紙の村", "Origami Village"), path: ["#857f74", "#c2b8a8", "rgba(255,226,138,0.5)"] },
+  { id: "p8_candy", mus: "sky", bg: "bg_p8_candy", name: L("솜사탕 구름", "わたあめの雲", "Cotton Candy Clouds"), path: ["#877983", "#c4b0bf", "rgba(168,232,255,0.5)"] },
+  { id: "p8_sundial", mus: "forest", bg: "bg_p8_sundial", name: L("해시계 정원", "日時計の庭", "Sundial Garden"), path: ["#77725c", "#ada686", "rgba(255,209,102,0.5)"] },
+  { id: "p8_parade", mus: "castle", bg: "bg_p8_parade", name: L("꿈의 퍼레이드 거리", "夢のパレード通り", "Dream Parade Street"), path: ["#80725c", "#baa686", "rgba(143,227,255,0.5)"] },
+  { id: "p8_butterfly", mus: "sea", bg: "bg_p8_butterfly", name: L("나비 꿈 호수", "蝶の夢の湖", "Butterfly Dream Lake"), path: ["#717f79", "#a4b8b0", "rgba(255,179,230,0.5)"] },
+  { id: "p8_reverie", mus: "chaos", bg: "bg_p8_reverie", name: L("몽환의 궁전", "夢幻の宮殿", "Reverie Palace"), path: ["#7b7685", "#b3abc2", "rgba(255,233,168,0.5)"] });
+Object.assign(BOSSES, {
+  p8_kaleido: { spr: "p8_kaleido", h: 60, hp: 1, name: L("만화경 무희", "万華鏡の踊り子", "Kaleido Dancer"), hint: L("환영 분신은 피해를 받지 않아요! 마법형 영웅이 환영을 지워요", "幻の分身はダメージ無効！魔法系ヒーローで幻を消そう", "Illusion copies take no damage! Magic heroes dispel them") },
+  p8_hourglass: { spr: "p8_hourglass", h: 60, hp: 1, name: L("모래시계 파수꾼", "砂時計の番人", "Hourglass Warden"), hint: L("모래를 되돌려 체력을 회복해요! 기절이나 빙결로 끊으세요", "砂を戻して体力回復！スタンか凍結で止めよう", "Rewinds HP with sand! Stun or freeze to stop it") },
+  p8_upside: { spr: "p8_upside", h: 60, hp: 1, name: L("뒤집힌 시장", "さかさま市長", "Topsy Mayor"), hint: L("영웅 칸을 위아래로 뒤집어요! 가운데 줄도 단단히", "ヒーローのマスを上下さかさまに！真ん中の列も大事に", "Flips your hero grid upside down! Keep the middle rows strong") },
+  p8_nightwood: { spr: "p8_nightwood", h: 60, hp: 1, name: L("악몽 사슴", "悪夢の牡鹿", "Nightmare Stag"), hint: L("모습을 감추면 마법형 영웅만 공격할 수 있어요", "姿を消すと魔法系ヒーローしか攻撃できない", "When it vanishes, only magic heroes can attack") },
+  p8_origami: { spr: "p8_origami", h: 60, hp: 1, name: L("종이학 대장", "折り鶴の大将", "Origami Crane Lord"), hint: L("종이 공으로 접히면 단단해져요! 불 공격이 잘 통해요", "紙の玉に折りたたむと硬くなる！炎攻撃が有効", "Folds into a hard paper ball! Fire attacks work well") },
+  p8_candy: { spr: "p8_candy", h: 60, hp: 1, name: L("솜사탕 거인", "わたあめの巨人", "Cotton Candy Giant"), hint: L("솜사탕 구름이 몬스터를 회복시켜요! 범위 공격으로 터뜨리세요", "わたあめ雲がモンスターを回復！範囲攻撃で割ろう", "Candy clouds heal monsters! Pop them with splash") },
+  p8_sundial: { spr: "p8_sundial", h: 60, hp: 1, name: L("해시계 현자", "日時計の賢者", "Sundial Sage"), hint: L("빠른 시간 구역에선 몬스터가 빨라져요", "速い時間の区域ではモンスターが速くなる", "Monsters speed up in fast time zones") },
+  p8_parade: { spr: "p8_parade", h: 60, hp: 1, name: L("꿈의 퍼레이드 단장", "夢のパレード団長", "Dream Parade Leader"), hint: L("피해가 늦게 들어가요! 북소리 전에 기절시키면 지킬 수 있어요", "ダメージが遅れて入る！太鼓の前にスタンさせよう", "Damage lands late! Stun it before the drum beat") },
+  p8_butterfly: { spr: "p8_butterfly", h: 60, hp: 1, name: L("나비 꿈의 여왕", "蝶の夢の女王", "Butterfly Dream Queen"), hint: L("나비가 앉은 영웅은 잠들어요! 끌어서 옮기면 깨어나요", "蝶がとまったヒーローは眠る！ドラッグで起こそう", "Heroes touched by butterflies fall asleep! Drag to wake them") },
+  p8_reverie: { spr: "p8_reverie", h: 66, hp: 1, name: L("몽환의 황제", "夢幻の皇帝", "Reverie Emperor"), hint: L("8부 최종 보스! 단계마다 꿈의 힘이 바뀌어요", "第8部ラスボス！形態ごとに夢の力が変わる", "Part 8 finale! Its dream powers change each phase") }
+});
+ACH.push(
+  { id: "w750", icon: 'chest', name: L("웨이브 750 돌파 (종이학 대장 처치)", "ウェーブ750突破（折り鶴の大将撃破）", "Clear wave 750 (Origami Crane Lord)"), goal: 750, val: () => Math.max(store.best, expBest()), r: 10000 },
+  { id: "w800", icon: 'chest', name: L("웨이브 800 돌파 (몽환의 황제 처치, 8부 클리어)", "ウェーブ800突破（夢幻の皇帝撃破・第8部クリア）", "Clear wave 800 (Reverie Emperor, Part 8 clear)"), goal: 800, val: () => Math.max(store.best, expBest()), r: 11000 });
+W_PARTS.push({ n: 8, last: 800, fin: 'p8_reverie', banner: L("8부 클리어! 몽환의 황제 처치", "第8部クリア！夢幻の皇帝撃破", "PART 8 CLEAR! Reverie Emperor defeated"), sub: L("꿈과 시간의 미궁을 빠져나왔어요. 하늘 위 세계가 기다려요", "夢と時間の迷宮を抜け出した！天上の世界が待っている", "You escaped the maze of dreams and time. The heavens await") });
+// ===== 8부 (웨이브 701~800): 꿈·시간·환상. 환영 분신, 체력 되감기, 칸 뒤집기, 투명화, 종이 공, 솜사탕 구름, 시간 구역, 늦은 피해, 나비 잠 =====
+const W8 = { p8_kaleido: 1, p8_hourglass: 1, p8_upside: 1, p8_nightwood: 1, p8_origami: 1, p8_candy: 1, p8_sundial: 1, p8_parade: 1, p8_butterfly: 1, p8_reverie: 1 };
+BOSS_ORDER.push(...Object.keys(W8)); Object.assign(W3, W8); LATE_IMGS.push(...Object.keys(W8));
+const w8K = e => e.bk === 'p8_reverie';
+const w8Ph = e => w8K(e) ? (e.hp < e.max * 0.25 ? 4 : e.hp < e.max * 0.5 ? 3 : e.hp < e.max * 0.75 ? 2 : 1) : 0;
+const W8_PH = { 1: ['p8_kaleido'], 2: ['p8_sundial', 'p8_hourglass'], 3: ['p8_upside', 'p8_nightwood'], 4: ['p8_parade'] };
+const w8Has = (e, m) => e.bk === m || (w8K(e) && (W8_PH[w8Ph(e)] || []).includes(m));
+const w8Pulse = (e, col, r1) => S.fx.push({ k: 'shock', x: e.x, y: e.y - 26, col, r0: 8, r1: r1 || 80, w: 5, t: 0.45, max: 0.45 });
+const w8Magic = src => src === 'skill' || (W5_GRP.magic || []).includes(src);
+const w8Fire = src => src === 'bomber' || src === 'magic' || src === 'skill';
+const w8Splash = src => src === 'magic' || src === 'bomber' || src === 'storm' || src === 'alch' || src === 'skill';
+const w8Stunned = e => (e.stunT || 0) > 0 || (e.frozeT || 0) > 0 || (e.freezeT || 0) > 0;
+function w8FlipGrid() { const n = S.units.slice(); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) S.units[(ROWS - 1 - r) * COLS + c] = n[r * COLS + c]; selected = -1; }
+function w8Clear() { if (S.w8flip) w8FlipGrid(); S.w8flip = null; S.w8cloud = null; S.w8zone = null; S.w8snap = null; for (const u of S.units) if (u) u.w8sleepT = 0; }
+function w8Snap(dt) { S.w8snapT = (S.w8snapT || 0) - dt; if (S.w8snapT > 0) return; S.w8snapT = 0.5; if (!S.w8snap) S.w8snap = []; const m = new Map(); for (const o of S.enemies) if (!o.dead) m.set(o, o.hp); S.w8snap.push({ t: S.time, m }); while (S.w8snap.length > 8) S.w8snap.shift(); }
+function w8Rewind(e, bossOnly) {
+  if (w8Stunned(e)) { w3Fl(e, L('되감기 실패!', '巻き戻し失敗！', 'REWIND FAILED!')); return 0; }
+  const s = (S.w8snap && S.w8snap.find(x => S.time - x.t >= 2.9)) || (S.w8snap && S.w8snap[0]); if (!s) return 0; let n = 0;
+  for (const [o, hp] of s.m) { if (o.dead || o.hp <= 0 || hp <= o.hp) continue; if (bossOnly && o !== e) continue; const cap = o.max * (o.boss ? (w8K(o) ? 0.04 : 0.06) : 0.15); o.hp = Math.min(o.max, o.hp + Math.min(hp - o.hp, cap)); n++; }
+  w8Pulse(e, '#ffe3a0', 130); sfx('zap'); if (n) flash(L('모래시계! 체력이 되돌아갔어요 · 기절이나 빙결로 끊어요', '砂時計！体力が巻き戻った・スタンか凍結で止めよう', 'Hourglass! HP was rewound. Stun or freeze to stop it'), '#ffe3a0', 1.6); return n;
+}
+function w8Copies(e, n) { e.w8copy = Math.min(2, (e.w8copy || 0) + n); e.w8hits = 0; w8Pulse(e, '#7ff0ff', 100); sfx('poof'); }
+function w8Flip(e, dur) { if (S.w8flip) return; w8FlipGrid(); S.w8flip = { t: dur }; addShake(0.3); sfx('poof'); flash(L('칸이 뒤집혔어요! 공격 속도 -10%', 'マスがさかさまに！攻撃速度 -10%', 'Grid flipped! Attack speed -10%'), '#7fb8ff', 1.6); }
+function w8Cloud(e) { if (!S.w8cloud) S.w8cloud = []; if (S.w8cloud.length >= 3) return; const d0 = Math.random() * PER; S.w8cloud.push({ d0, d1: d0 + 110, hp: 3, cd: 0 }); sfx('poof'); }
+function w8Zones(e) { S.w8zone = S.w8zone ? { fast: S.w8zone.fast.map(x => !x) } : { fast: [true, false, true, false] }; w8Pulse(e, '#ffd166', 120); sfx('zap'); }
+function w8Butterfly(e, n) {
+  const occ = S.units.map((u, i) => u ? i : -1).filter(i => i >= 0 && !(S.units[i].w8sleepT > 0)).sort(() => Math.random() - 0.5).slice(0, n);
+  for (const i of occ) { const u = S.units[i]; u.w8sleepT = 5; u.w8cell = i; u.atk = null; const [cx, cy] = cellCenter(i); S.fx.push({ k: 'shock', x: cx, y: cy, col: '#ffb3e6', r0: 6, r1: 28, w: 4, t: 0.35, max: 0.35 }); }
+  if (occ.length) flash(L('나비가 앉았어요! 끌어서 옮기면 깨어나요', '蝶がとまった！ドラッグで起こそう', 'Butterflies! Drag the hero to wake it'), '#ffb3e6', 1.6);
+}
+{ const f0 = w3Spawn; w3Spawn = function (e) { f0(e); if (!W8[e.bk]) return;
+  w8Clear(); Object.assign(e, { phase: 1, w4spd: 1, copyT: 1.5, rwT: 8, flipT: 6, invisT: 0, hideT: 5, foldT: 0, foldCd: 4, cloudT: 3, zoneT: 1, drumT: 7, flyT: 4, w8pend: [], w8copy: 0, w8hits: 0, invT: 0 }); }; }
+{ const f0 = w3Dmg; w3Dmg = function (e, dmg, showNum, crit) {
+  dmg = f0(e, dmg, showNum, crit); if (dmg == null || !W8[e.bk]) return dmg;
+  if (S.w8apply) return dmg;
+  if (e.invT > 0) return null;
+  const src = S.srcType;
+  if (e.invisT > 0 && !w8Magic(src)) { if (showNum && Math.random() < 0.05) w3Fl(e, L('안 보여요!', '見えない！', 'UNSEEN!')); return null; }
+  if (w8Has(e, 'p8_kaleido') && e.w8copy > 0) {
+    if (w8Magic(src)) { e.w8copy--; w8Pulse(e, '#b48cff', 70); w3Fl(e, L('환영 소멸!', '幻消滅！', 'COPY GONE!')); }
+    else { if (Math.random() < e.w8copy / (e.w8copy + 1)) return null; if (++e.w8hits >= 5) { e.w8hits = 0; e.w8copy--; w3Fl(e, L('환영 소멸!', '幻消滅！', 'COPY GONE!')); } } }
+  if (e.foldT > 0) { if (w8Fire(src)) { dmg *= 2.5; e.foldT = 0; w8Pulse(e, '#ff8a4a', 90); w3Fl(e, L('펼쳐졌어요!', '開いた！', 'UNFOLDED!')); } else dmg *= 0.2; }
+  if (w8Has(e, 'p8_parade')) { e.w8pend.push({ v: dmg, t: 3 }); return null; }
+  return dmg; }; }
+{ const f0 = w3Tick; w3Tick = function (e, dt) {
+  f0(e, dt); if (!W8[e.bk] || e.down) return;
+  if (!e.w8bt && S.mode !== 'boss' && S.bossT > 0) { e.w8bt = 1; const add = w8K(e) ? 50 : 5; S.bossT += add; S.bossMax = (S.bossMax || TUNE.bossTime) + add; }
+  if (e.invT > 0) { e.invT -= dt; e.stunT = Math.max(e.stunT || 0, 0.1); }
+  if (w8K(e)) { const ph = w8Ph(e); if (ph > (e.phase || 1)) { e.phase = ph; e.invT = 1.2; w8Clear(); e.w8copy = 0; e.invisT = 0; e.foldT = 0; flashScreen(0.45, ['#f0e6ff', '#fff1b0', '#cfe4ff', '#ffd6c8'][ph - 1]); addShake(0.5); sfx('boss');
+    banner(L('몽환 ' + ph + '단계!', '夢幻 第' + ph + '形態！', 'Reverie phase ' + ph + '!'), [L('환영 분신', '幻の分身', 'Illusion copies'), L('시간 구역과 되감기', '時間区域と巻き戻し', 'Time zones and rewind'), L('뒤집기와 투명화', 'さかさまと透明化', 'Flip and vanish'), L('늦은 피해와 폭주', '遅れるダメージと暴走', 'Delayed damage and frenzy')][ph - 1], '#c9a8ff', 2);
+    if (ph === 4) { e.w4spd = 1.5; if (S.mode !== 'boss') { S.bossT += 15; S.bossMax += 15; } } } }
+  const tm = (key, iv, fn) => { e[key] -= dt; e.warn = e.warn || e[key] < 0.8; if (e[key] <= 0) { e[key] = iv; fn(); } };
+  if (w8Has(e, 'p8_kaleido')) tm('copyT', 8, () => w8Copies(e, 2));
+  if (w8Has(e, 'p8_hourglass')) tm('rwT', w8K(e) ? 9 : 8, () => w8Rewind(e, w8K(e)));
+  if (w8Has(e, 'p8_upside')) tm('flipT', w8K(e) ? 9 : 10, () => w8Flip(e, w8K(e) ? 5 : 6));
+  if (w8Has(e, 'p8_nightwood')) { if (e.invisT > 0) e.invisT -= dt; tm('hideT', 9, () => { e.invisT = w8K(e) ? 3 : 4; w8Pulse(e, '#6f8cff', 90); sfx('poof'); }); }
+  if (w8Has(e, 'p8_origami')) { if (e.foldT > 0) e.foldT -= dt; tm('foldCd', 6, () => { e.foldT = 3; w8Pulse(e, '#ffe28a', 70); sfx('thud'); }); }
+  if (w8Has(e, 'p8_candy')) tm('cloudT', 7, () => w8Cloud(e));
+  if (w8Has(e, 'p8_sundial')) tm('zoneT', w8K(e) ? 5 : 6, () => w8Zones(e));
+  if (w8Has(e, 'p8_parade')) {
+    for (const p of e.w8pend) p.t -= dt;
+    const due = e.w8pend.filter(p => p.t <= 0);
+    if (due.length) { e.w8pend = e.w8pend.filter(p => p.t > 0); let v = 0; for (const p of due) v += p.v; S.w8apply = true; try { damage(e, v, true, e.x, e.y - 40, false); } finally { S.w8apply = false; } }
+    tm('drumT', w8K(e) ? 6 : 7, () => { if (w8Stunned(e)) { w3Fl(e, L('북 실패!', '太鼓失敗！', 'DRUM FAILED!')); return; } let c = 0; for (const p of e.w8pend) { c += p.v * 0.5; p.v *= 0.5; } w8Pulse(e, '#ff8f6b', 110); sfx('boom'); if (c > 0) w3Fl(e, L('북소리! 피해 -50%', '太鼓！ダメージ -50%', 'DRUM! -50% DMG')); });
+  }
+  if (w8Has(e, 'p8_butterfly')) tm('flyT', 7, () => w8Butterfly(e, 2));
+}; }
+// 8부 전역: 보스 틱에서 프레임당 한 번 (체력 기록, 칸 뒤집기 시간, 구름·시간 구역 속도, 나비 잠)
+{ const f0 = w3Tick; let lastT = -1; w3Tick = function (e, dt) {
+  f0(e, dt); if (!e.boss || !W8[e.bk] || S.time === lastT) return; lastT = S.time;
+  w8Snap(dt);
+  if (S.w8flip) { S.w8flip.t -= dt; if (S.w8flip.t <= 0) { w8FlipGrid(); S.w8flip = null; sfx('poof'); } }
+  for (const u of S.units) if (u && u.w8sleepT > 0) { const i = S.units.indexOf(u); if (i !== u.w8cell) { u.w8sleepT = 0; const [cx, cy] = cellCenter(i); puffs(cx, cy, 6, '255,179,230', 8); continue; } u.w8sleepT -= dt; u.blockT = Math.max(u.blockT || 0, 0.12); u.atk = null; }
+  if (S.w8cloud) { for (const c of S.w8cloud) c.cd = Math.max(0, c.cd - dt); S.w8cloud = S.w8cloud.filter(c => c.hp > 0); }
+  for (const o of S.enemies) { if (o.boss || o.dead || (o.w4spd ?? 1) === 0 || o.totem || o.w5banner) continue; let m = 1; const d = ((o.d % PER) + PER) % PER;
+    if (S.w8zone) { const ln = LANES().findIndex(([d0, len]) => d >= d0 && d <= d0 + len); if (ln >= 0) m *= S.w8zone.fast[ln] ? 1.5 : 0.7; }
+    if (S.w8cloud && S.w8cloud.some(c => (d >= c.d0 && d <= c.d1) || d + PER <= c.d1)) o.hp = Math.min(o.max, o.hp + o.max * 0.02 * dt);
+    o.w4spd = m; }
+}; }
+// 뒤집힌 동안 공격 속도 -10%
+{ const st0 = stats; stats = function (u) { const r = st0(u); if (!S || !S.w8flip || !u) return r; return Object.assign({}, r, { rate: r.rate / 0.9 }); }; }
+// 솜사탕 구름: 범위 공격(마법·폭탄·번개·연금·스킬)이 구름 안 몬스터를 맞히면 구름 체력 -1
+{ const d0 = damage; damage = function (e, dmg, ...rest) {
+  if (S && S.w8cloud && S.w8cloud.length && e && !e.dead && w8Splash(S.srcType)) { const d = ((e.d % PER) + PER) % PER;
+    for (const c of S.w8cloud) if (c.hp > 0 && c.cd <= 0 && ((d >= c.d0 && d <= c.d1) || d + PER <= c.d1)) { c.hp--; c.cd = 0.2; const [x, y] = pathPos(d); puffs(x, y - 10, 6, '255,168,224', 9); if (c.hp <= 0) { sfx('poof'); flash(L('솜사탕 구름을 터뜨렸어요!', 'わたあめ雲を割った！', 'Candy cloud popped!'), '#ffa8e0', 1); } } }
+  return d0(e, dmg, ...rest); }; }
+{ const f0 = w3Draw; w3Draw = function (e, h) {
+  f0(e, h); if (!W8[e.bk]) return;
+  let ty = e.y - h - 10; const tag = (s, col) => { text(s, e.x, ty, 11, col, 'center', 3); ty -= 13; };
+  if (e.w8copy > 0) { const B = BOSSES[e.bk]; for (let k = 0; k < e.w8copy; k++) { const dx = (k ? 1 : -1) * (34 + 4 * Math.sin(T * 3 + k)); sprite(B.spr, e.x + dx, e.y + 4, h * 0.95, k === 1, 0.38 + 0.1 * Math.sin(T * 5 + k)); } tag(L('환영 ', '幻 ', 'Copies ') + e.w8copy + ' · ' + (e.w8hits || 0) + '/5', '#7ff0ff'); }
+  if (e.invisT > 0) { ctx.save(); ctx.globalAlpha = 0.5 + 0.2 * Math.sin(T * 8); ctx.strokeStyle = '#6f8cff'; ctx.lineWidth = 4; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(e.x, e.y - h * 0.45, h * 0.55, h * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); tag(L('투명 ', '透明 ', 'Vanished ') + e.invisT.toFixed(1), '#9fb4ff'); }
+  if (e.foldT > 0) tag(L('종이 공 ×0.2 · 불 ×2.5', '紙の玉 ×0.2・炎 ×2.5', 'Paper ball ×0.2 · Fire ×2.5'), '#ffe28a');
+  if (w8Has(e, 'p8_parade') && e.w8pend && e.w8pend.length) { let v = 0; for (const p of e.w8pend) v += p.v; tag(L('밀린 피해 ', '遅延 ', 'Pending ') + skFmt(v), '#ff8f6b'); }
+  if (w8K(e)) tag(L('몽환 ', '夢幻 ', 'Reverie ') + w8Ph(e), '#c9a8ff');
+  const seg = (d0, d1, col, w, a) => { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); for (let d = d0; d <= d1; d += 8) { const [x, y] = pathPos(d % PER); d === d0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.restore(); };
+  if (S.w8zone) LANES().forEach(([d0, len], ln) => seg(d0, d0 + len, S.w8zone.fast[ln] ? '#ffd166' : '#7fb8ff', 22, 0.28 + 0.08 * Math.sin(T * 5)));
+  if (S.w8cloud) for (const c of S.w8cloud) { seg(c.d0, c.d1, '#ffa8e0', 26, 0.45); const [x, y] = pathPos(((c.d0 + c.d1) / 2) % PER); text('☁'.repeat(c.hp), x, y - 18, 12, '#fff', 'center', 3); }
+  if (S.w8flip) { ctx.save(); ctx.globalAlpha = 0.22 + 0.08 * Math.sin(T * 6); ctx.strokeStyle = '#7fb8ff'; ctx.lineWidth = 4; const [x0, y0] = cellCenter(0), [x1, y1] = cellCenter(COLS * ROWS - 1); rr(x0 - CELL / 2, y0 - CELL / 2, x1 - x0 + CELL, y1 - y0 + CELL, 12); ctx.stroke(); ctx.restore(); }
+  for (const u of S.units) if (u && u.w8sleepT > 0) { const i = S.units.indexOf(u), [cx, cy] = cellCenter(i); text('🦋', cx + 12, cy - 18 + 2 * Math.sin(T * 6 + i), 13, '#fff', 'center', 0); text('Zz', cx - 10, cy - 20, 10, '#ffb3e6', 'center', 3); }
+}; }
+{ const f0 = w3Kill; w3Kill = function (e) { f0(e); if (W8[e.bk]) { w8Clear(); if (e.w8pend) e.w8pend = []; } }; }
+
+// ===== 9부 (웨이브 801~900, v3.1.0): 연결과 진형 (묶인 호위·회복 빔·보호 오라·별 구슬·순서 노드·심판 표식·반사·별 실·노래 묶음) =====
+THEMES.push(
+  { id: "p9_suntemple", mus: 'lava', bg: "bg_p9_suntemple", name: L("태양 신전", "太陽神殿", "Sun Temple"), path: ['#876e4c', '#c3a06e', 'rgba(255,224,138,0.5)'] },
+  { id: "p9_moonharbor", mus: 'sea', bg: "bg_p9_moonharbor", name: L("달빛 항구", "月光の港", "Moonlit Harbor"), path: ['#5f6878', '#8b96af', 'rgba(230,240,255,0.5)'] },
+  { id: "p9_celestgarden", mus: 'forest', bg: "bg_p9_celestgarden", name: L("천상 정원", "天上の庭園", "Celestial Garden"), path: ['#808d72', '#bacca6', 'rgba(255,243,176,0.5)'] },
+  { id: "p9_cometroad", mus: 'sky', bg: "bg_p9_cometroad", name: L("혜성의 길", "彗星の道", "Comet Trail"), path: ['#727f8b', '#a6b9ca', 'rgba(255,255,255,0.5)'] },
+  { id: "p9_zodiachall", mus: 'crystal', bg: "bg_p9_zodiachall", name: L("황도의 전당", "黄道の殿堂", "Zodiac Hall"), path: ['#736656', '#a7957c', 'rgba(224,176,96,0.5)'] },
+  { id: "p9_angelbastion", mus: 'castle', bg: "bg_p9_angelbastion", name: L("천사의 성채", "天使の城塞", "Angel Bastion"), path: ['#90887c', '#d1c6b4', 'rgba(255,107,107,0.5)'] },
+  { id: "p9_starbridge", mus: 'sky', bg: "bg_p9_starbridge", name: L("은하 다리", "銀河の橋", "Galaxy Bridge"), path: ['#69617c', '#988cb4', 'rgba(223,230,255,0.5)'] },
+  { id: "p9_observatory", mus: 'crystal', bg: "bg_p9_observatory", name: L("별 관측소", "星見の天文台", "Star Observatory"), path: ['#78684e', '#af9671', 'rgba(143,216,255,0.5)'] },
+  { id: "p9_lyrehall", mus: 'sea', bg: "bg_p9_lyrehall", name: L("거문고자리 음악당", "琴座の音楽堂", "Lyra Concert Hall"), path: ['#866f68', '#c2a197', 'rgba(255,209,102,0.5)'] },
+  { id: "p9_heavengate", mus: 'chaos', bg: "bg_p9_heavengate", name: L("천계의 문", "天界の門", "Gate of the Heavens"), path: ['#8f856d', '#cfc19e', 'rgba(159,211,255,0.5)'] });
+Object.assign(BOSSES, {
+  p9_sunchariot: { spr: "p9_sunchariot", h: 60, hp: 1, name: L("태양 전차 기수", "太陽の御者", "Sun Charioteer"), hint: L("전차와 묶인 호위병은 피해를 나눠 받아요! 범위 공격으로 한꺼번에", "戦車とつながった護衛はダメージを分け合う！範囲攻撃でまとめて", "Its tethered escorts share damage! Use area attacks") },
+  p9_moonkeeper: { spr: "p9_moonkeeper", h: 60, hp: 1, name: L("달 등대지기", "月の灯台守", "Moon Lighthouse Keeper"), hint: L("등대 빛이 몬스터를 치료해요! 기절시키면 빛이 끊겨요", "灯台の光がモンスターを回復！スタンで光を断てる", "Its beam heals monsters! Stun it to break the beam") },
+  p9_starbloom: { spr: "p9_starbloom", h: 60, hp: 1, name: L("별꽃 드라이어드", "星花のドリアード", "Starbloom Dryad"), hint: L("꽃 오라 안의 몬스터는 단단해요! 오라 밖으로 나온 적부터", "花のオーラ内のモンスターは硬い！オーラの外の敵から倒そう", "Monsters inside its flower aura are tough! Hit those outside first") },
+  p9_cometknight: { spr: "p9_cometknight", h: 60, hp: 1, name: L("혜성 기사", "彗星の騎士", "Comet Knight"), hint: L("별 사슬을 끊어야 기사에게 피해가 들어가요", "星の鎖を断たないと騎士にダメージが入らない", "Break its star chains to damage the knight") },
+  p9_zodiacwarden: { spr: "p9_zodiacwarden", h: 60, hp: 1, name: L("황도 수호자", "黄道の守護者", "Zodiac Warden"), hint: L("별자리 표식을 순서대로 깨요! 순서가 틀리면 다시 생겨요", "星座の印を順番に壊そう！順番が違うと元に戻る", "Break the constellation marks in order! Wrong order resets them") },
+  p9_archangel: { spr: "p9_archangel", h: 60, hp: 1, name: L("심판의 대천사", "審判の大天使", "Archangel of Judgment"), hint: L("저울 표시가 붙은 몬스터는 때리면 안 돼요!", "天秤の印のモンスターを攻撃してはダメ！", "Do not hit monsters marked with the scale!") },
+  p9_bridgekeeper: { spr: "p9_bridgekeeper", h: 60, hp: 1, name: L("은하 다리지기", "銀河の橋守", "Keeper of the Galaxy Bridge"), hint: L("받은 피해를 가장 강한 영웅에게 되돌려요! 여러 영웅으로 나눠 때리세요", "受けたダメージを一番強いヒーローに返す！攻撃を分散しよう", "Reflects damage to your strongest hero! Spread your damage") },
+  p9_owlsage: { spr: "p9_owlsage", h: 60, hp: 1, name: L("천문 부엉이 현자", "天文フクロウ賢者", "Astral Owl Sage"), hint: L("실로 연결된 별 몬스터가 현자를 지켜요! 연결된 적부터", "糸でつながった星モンスターが賢者を守る！先につながった敵を", "Star minions tethered to it protect the sage! Clear them first") },
+  p9_lyrasiren: { spr: "p9_lyrasiren", h: 60, hp: 1, name: L("거문고 세이렌", "琴座のセイレーン", "Lyra Siren"), hint: L("노래로 이어진 몬스터들은 피해를 나눠 가져요! 무리째 범위 공격", "歌でつながったモンスターはダメージを分け合う！群れごと範囲攻撃", "Song-linked monsters share damage! Hit the whole group") },
+  p9_staremperor: { spr: "p9_staremperor", h: 66, hp: 1, name: L("별자리 황제", "星座の皇帝", "Constellation Emperor"), hint: L("9부 최종 보스! 단계마다 연결 패턴이 바뀌어요", "第9部の最終ボス！段階ごとにつながりの技が変わる", "Part 9 finale! Its link patterns change each phase") }
+});
+const W9 = { p9_sunchariot: 1, p9_moonkeeper: 1, p9_starbloom: 1, p9_cometknight: 1, p9_zodiacwarden: 1, p9_archangel: 1, p9_bridgekeeper: 1, p9_owlsage: 1, p9_lyrasiren: 1, p9_staremperor: 1 };
+BOSS_ORDER.push(...Object.keys(W9)); Object.assign(W3, W9); LATE_IMGS.push(...Object.keys(W9));
+ACH.push(
+  { id: 'w850', icon: 'chest', name: L("웨이브 850 돌파 (황도 수호자 처치)", "ウェーブ850突破（黄道の守護者撃破）", "Reach wave 850 (Zodiac Warden)"), goal: 850, val: () => Math.max(store.best, expBest()), r: 12000 },
+  { id: 'w900', icon: 'chest', name: L("웨이브 900 돌파 (별자리 황제 처치, 9부 클리어)", "ウェーブ900突破（星座の皇帝撃破・第9部クリア）", "Reach wave 900 (Constellation Emperor, Part 9 Clear)"), goal: 900, val: () => Math.max(store.best, expBest()), r: 13000 });
+W_PARTS.push({ n: 9, last: 900, fin: 'p9_staremperor', banner: L("9부 클리어! 별자리 황제 처치", "第9部クリア！星座の皇帝撃破", "PART 9 CLEAR! Constellation Emperor defeated"), sub: L("별자리의 사슬을 모두 끊었어요. 마지막 혼돈이 기다려요", "星座の鎖をすべて断ち切った！最後の混沌が待っている", "Every star chain is broken. The final chaos awaits") });
+TUNE.G11 = 1.018; { const gi = GROW.findIndex(g => g[0] >= 900); if (gi >= 0 && GROW[gi][0] === 900) GROW[gi][1] = 'G11'; else GROW.splice(gi < 0 ? GROW.length : gi, 0, [900, 'G11']); }
+const w9Q = e => e.bk === 'p9_staremperor';
+const w9Ph = e => w9Q(e) ? (e.hp < e.max * 0.33 ? 3 : e.hp < e.max * 0.66 ? 2 : 1) : 0;
+const W9_PH = { 1: ['p9_sunchariot', 'p9_starbloom'], 2: ['p9_zodiacwarden', 'p9_archangel'], 3: ['p9_owlsage', 'p9_bridgekeeper'] };
+const w9Has = (e, m) => e.bk === m || (w9Q(e) && (W9_PH[w9Ph(e)] || []).includes(m));
+const W9_AOE = { magic: 1, bomber: 1, alch: 1, storm: 1, skill: 1 }; // 범위 피해(나누지 않음)
+const w9Objs = (e, k) => S.enemies.filter(o => o.w9of === e && !o.dead && o.hp > 0 && (!k || o.w9k === k));
+const w9Pulse = (e, col, r1) => S.fx.push({ k: 'shock', x: e.x, y: e.y - 26, col, r0: 8, r1: r1 || 80, w: 5, t: 0.45, max: 0.45 });
+const w9Mons = () => S.enemies.filter(o => !o.boss && !o.dead && o.hp > 0 && !o.w9k && !o.totem && !o.w5banner);
+function w9Spawn(e, k, n, hpFrac, extra) { const i0 = S.enemies.length; w4Minion(e, k === 'escort' ? 'goblin' : 'skeleton', 1, n, Object.assign({ w9of: e, w9k: k }, k === 'escort' ? {} : { w4spd: 0, totem: true }, extra || {})); const hp = Math.max(1, Math.round(e.max * hpFrac)); for (let i = i0; i < S.enemies.length; i++) { const o = S.enemies[i]; o.hp = o.max = hp; o.w9of = e; } return S.enemies.slice(i0); }
+function w9Clear(e) { for (const o of S.enemies) { if (o.w9of === e && !o.dead && o.w9k) { o.dead = true; puffs(o.x, o.y - 14, 6, '255,240,190', 8); } if (o.w9mark) o.w9mark = null; if (o.w9tied === e) o.w9tied = null; o.w9grp = 0; } }
+// 피해 가로채기: 표식·오라·노드 순서·노래 묶음·호위 나누기 (보스 배율은 w3Dmg에서)
+{ const d0 = damage; damage = function (e, dmg, showNum, fx, fy, crit = false) {
+  const b = S && S.w9b; if (!b || b.dead || S.w9busy || !e || e.dead) return d0(e, dmg, showNum, fx, fy, crit);
+  if (e.w9mark && e.w9markT > 0) { if (e.w9mark === 'cond') dmg *= 2; else if (S.srcUnit && TYPES[S.srcType] && !(e.w9hit || []).includes(S.srcUnit)) { (e.w9hit = e.w9hit || []).push(S.srcUnit); const u = S.srcUnit; u.blockT = Math.max(u.blockT || 0, 1.2); u.atk = null; const i = S.units.indexOf(u); if (i >= 0) { const [cx, cy] = cellCenter(i); S.fx.push({ k: 'shock', x: cx, y: cy, col: '#ffffff', r0: 6, r1: 30, w: 4, t: 0.35, max: 0.35 }); } } }
+  if (!e.boss && !e.w9k && (w9Has(b, 'p9_starbloom')) && Math.hypot(e.x - b.x, e.y - b.y) < (b.w9auraBig > 0 ? 160 : 120)) dmg *= w9Q(b) ? 0.5 : 0.4;
+  if (e.w9k === 'node') { const ns = w9Objs(b, 'node'); const cur = ns.reduce((m, o) => Math.min(m, o.w9n), 99); if (e.w9n !== cur) { if (showNum && S.dmg.length < 30 && Math.random() < 0.2) S.dmg.push({ x: e.x, y: e.y - 30, v: '×', t: 0.4, max: 0.4, vx: 0 }); return; } }
+  const aoe = W9_AOE[S.srcType];
+  if (b.bk === 'p9_lyrasiren' && !e.boss && e.w9grp && !aoe) { const g = S.enemies.filter(o => o.w9grp === e.w9grp && !o.dead && o.hp > 0); if (g.length > 1) { S.w9busy = true; try { for (const o of g) d0(o, dmg / g.length, o === e && showNum, fx, fy, o === e && crit); } finally { S.w9busy = false; } return; } }
+  if (w9Has(b, 'p9_sunchariot') && (e === b || (e.w9k === 'escort' && e.w9of === b))) { const g = [b, ...w9Objs(b, 'escort')]; if (g.length > 1) { S.w9busy = true; try { for (const o of g) d0(o, Math.round(dmg / g.length), o === e && showNum, fx, fy, o === e && crit); } finally { S.w9busy = false; } return; } }
+  return d0(e, dmg, showNum, fx, fy, crit); }; }
+{ const f0 = w3Spawn; w3Spawn = function (e) { f0(e); if (!W9[e.bk]) return;
+  S.w9b = e; Object.assign(e, { phase: 1, escT: 0.5, beamT: 0, beamOff: 0, auraT: 8, w9auraBig: 0, orbT: 0.5, orbA: 0, nodeT: 0.5, nodeIdle: 0, w9bonusT: 0, markT: 2, pulseT: 9, tieT: 2, grpT: 0, songT: 10, invT: 0, w9cond: null }); }; }
+{ const f0 = w3Dmg; w3Dmg = function (e, dmg, showNum, crit) {
+  dmg = f0(e, dmg, showNum, crit); if (dmg == null || !W9[e.bk]) return dmg;
+  if (e.invT > 0) return null;
+  if (w9Has(e, 'p9_starbloom') && !w9Q(e)) { const r = e.w9auraBig > 0 ? 160 : 120; if (w9Mons().filter(o => Math.hypot(o.x - e.x, o.y - e.y) < r).length >= 3) dmg *= 0.6; }
+  if (w9Has(e, 'p9_cometknight')) { const k = w9Objs(e, 'orb').length; if (k) dmg *= 1 - 0.2 * k; }
+  if (w9Has(e, 'p9_zodiacwarden')) { if (w9Objs(e, 'node').length) dmg *= w9Q(e) ? 0.2 : 0.1; else if (e.w9bonusT > 0) dmg *= 1.5; }
+  if (w9Has(e, 'p9_owlsage')) { const n = S.enemies.filter(o => o.w9tied === e && !o.dead && o.hp > 0).length; if (n) dmg *= Math.max(0.28, 1 - 0.18 * n); }
+  if (e.bk === 'p9_lyrasiren') { const sz = {}; for (const o of S.enemies) if (o.w9grp && !o.dead) sz[o.w9grp] = (sz[o.w9grp] || 0) + 1; if (Object.values(sz).filter(v => v >= 4).length >= 2) dmg *= 0.5; }
+  if (w9Has(e, 'p9_bridgekeeper') && S.srcUnit && TYPES[S.srcType]) { const u = S.srcUnit; u.w9win = (u.w9win || []).filter(p => S.time - p[0] < 4); u.w9win.push([S.time, dmg]); const sum = u.w9win.reduce((a, p) => a + p[1], 0); if (sum > e.max * (w9Q(e) ? 0.10 : 0.12)) { u.w9dazT = 3; u.w9win = []; w3Fl(e, L('반사!', '反射！', 'GLARE!')); } }
+  return dmg; }; }
+{ const f0 = w3Tick; w3Tick = function (e, dt) {
+  f0(e, dt); if (!W9[e.bk] || e.down) return;
+  S.w9b = e;
+  if (!e.w9bt && S.mode !== 'boss' && S.bossT > 0) { e.w9bt = 1; const add = w9Q(e) ? 35 : 5; S.bossT += add; S.bossMax = (S.bossMax || TUNE.bossTime) + add; }
+  if (e.invT > 0) { e.invT -= dt; e.stunT = Math.max(e.stunT || 0, 0.1); }
+  if (w9Q(e)) { const ph = w9Ph(e); if (ph > (e.phase || 1)) { e.phase = ph; e.invT = 1.2; w9Clear(e); e.markT = 1.5; e.tieT = 1; e.nodeT = 1; flashScreen(0.45, ph === 3 ? '#e6dcff' : '#fff3c8'); addShake(0.5); sfx('boss');
+    banner(L('별자리 황제 ' + ph + '단계!', '星座の皇帝 第' + ph + '形態！', 'Constellation Emperor phase ' + ph + '!'), ph === 2 ? L('순서 노드와 심판 표식!', '順番ノードと審判の印！', 'Ordered nodes and judgment marks!') : L('별 실과 반사!', '星の糸と反射！', 'Star threads and glare!'), '#ffe08a', 2.2);
+    if (ph === 3 && S.mode !== 'boss') { S.bossT += 15; S.bossMax += 15; } } }
+  const tm = (key, iv, fn) => { e[key] -= dt; e.warn = e.warn || e[key] < 0.8; if (e[key] <= 0) { e[key] = iv; fn(); } };
+  // 810 묶인 호위
+  if (w9Has(e, 'p9_sunchariot')) tm('escT', 10, () => { const n = (w9Q(e) ? 4 : 3) - w9Objs(e, 'escort').length; if (n > 0) { w9Spawn(e, 'escort', n, 0.04); w9Pulse(e, '#ffd27a', 90); sfx('thud'); } });
+  // 820 회복 빔
+  if (e.bk === 'p9_moonkeeper') { if ((e.stunT > 0 || e.frozenT > 0 || e.slowT > 1.5) && e.beamOff <= 0 && e.w9beam && e.w9beam.length) { e.beamOff = 6; e.w9beam = []; w3Fl(e, L('빔 끊김!', 'ビーム切断！', 'BEAM CUT!')); }
+    if (e.beamOff > 0) e.beamOff -= dt; else { e.beamT -= dt; if (e.beamT <= 0) { e.beamT = 2; e.w9beam = w9Mons().filter(o => o.hp < o.max).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, e.hp < e.max * 0.5 ? 2 : 1); }
+      if (!S.B.purify) for (const o of (e.w9beam || [])) if (!o.dead) o.hp = Math.min(o.max, o.hp + o.max * 0.03 * dt); } }
+  // 830 보호 오라
+  if (w9Has(e, 'p9_starbloom')) { if (e.w9auraBig > 0) e.w9auraBig -= dt; tm('auraT', 8, () => { e.w9auraBig = 3; w9Pulse(e, '#9be36d', 160); }); }
+  // 840 별 구슬
+  if (e.bk === 'p9_cometknight') { const os = w9Objs(e, 'orb'); if (!os.length) { e.orbT -= dt; if (e.orbT <= 0) { e.orbT = 12; w9Spawn(e, 'orb', 4, 0.025); w9Pulse(e, '#b8d8ff', 70); sfx('zap'); } } e.orbA += dt * 2.2; os.forEach((o, k) => { const a = e.orbA + k * Math.PI / 2; o.d = e.d + Math.cos(a) * 30; o.lane = Math.sin(a) * 26; }); }
+  // 850 순서 노드
+  if (w9Has(e, 'p9_zodiacwarden')) { if (e.w9bonusT > 0) e.w9bonusT -= dt; const ns = w9Objs(e, 'node'), tot = w9Q(e) ? 4 : 5;
+    if (!ns.length) { if (e.w9hadNodes) { e.w9hadNodes = 0; e.w9bonusT = 8; e.nodeT = 18; w9Pulse(e, '#ffe08a', 120); banner(L('진형 붕괴!', '陣形崩壊！', 'Formation broken!'), L('8초 동안 보스 피해 1.5배', '8秒間ボスへのダメージ1.5倍', 'Boss takes x1.5 for 8s'), '#ffe08a', 1.6); }
+      e.nodeT -= dt; if (e.nodeT <= 0) { e.nodeT = 999; const made = w9Spawn(e, 'node', tot, 0.03); made.forEach((o, k) => { o.w9n = k + 1; o.d = PER * (k + 1) / (tot + 1); o.lane = 0; o.placed = false; }); e.w9hadNodes = 1; e.nodeIdle = 0; e.w9nodeN = tot; sfx('zap'); flash(L('별자리 진형! 1번부터 차례로 부숴요', '星座の陣形！1番から順に壊そう', 'Star formation! Break nodes in order from 1'), '#ffe08a', 1.8); } }
+    else { if (ns.length < (e.w9nodeN || tot)) { e.w9nodeN = ns.length; e.nodeIdle = 0; } e.nodeIdle += dt; if (e.nodeIdle > 15) { e.nodeIdle = 0; for (const o of ns) o.hp = o.max; w3Fl(e, L('진형 재정비', '陣形再編', 'REFORMED'), 1); } } }
+  // 860 심판 표식
+  if (w9Has(e, 'p9_archangel')) { for (const o of S.enemies) if (o.w9markT > 0) { o.w9markT -= dt; if (o.w9markT <= 0) o.w9mark = null; }
+    const c = e.w9cond; if (c && c.dead && c.w9mark === 'cond') { c.w9mark = null; e.w9cond = null; const v = e.max * 0.04; e.hp -= v; w3Fl(e, '-' + Math.round(v)); w9Pulse(e, '#ff5d5d', 80); sfx('crit'); }
+    tm('markT', w9Q(e) ? 7 : 6, () => { for (const o of S.enemies) o.w9mark = null; const ms = w9Mons().sort(() => Math.random() - 0.5); if (ms[0]) Object.assign(ms[0], { w9mark: 'prot', w9markT: 6, w9hit: [] }); if (ms[1]) { Object.assign(ms[1], { w9mark: 'cond', w9markT: 6 }); e.w9cond = ms[1]; } sfx('zap'); }); }
+  // 870 반사
+  if (w9Has(e, 'p9_bridgekeeper')) tm('pulseT', 9, () => { let best = null, bv = 0; for (const u of S.units) { if (!u || !u.w9win) continue; const v = u.w9win.filter(p => S.time - p[0] < 4).reduce((a, p) => a + p[1], 0); if (v > bv) { bv = v; best = u; } } if (best) { best.w9dazT = 3; best.w9win = []; } w9Pulse(e, '#ffffff', 110); sfx('shatter'); });
+  // 880 별 실
+  if (w9Has(e, 'p9_owlsage')) tm('tieT', e.hp < e.max * 0.4 ? 4 : 7, () => { const cap = w9Q(e) ? 3 : 4, cur = S.enemies.filter(o => o.w9tied === e && !o.dead).length; const ms = w9Mons().filter(o => !o.w9tied).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, Math.max(0, cap - cur)); for (const o of ms) { o.w9tied = e; o.max *= 2; o.hp *= 2; } if (ms.length) { w9Pulse(e, '#dfe6ff', 90); sfx('zap'); } });
+  // 890 노래 묶음
+  if (e.bk === 'p9_lyrasiren') { e.grpT -= dt; if (e.grpT <= 0) { e.grpT = 0.5; const ms = w9Mons(); for (const o of ms) o.w9grp = 0; let gid = 0; for (const o of ms) { if (o.w9grp) continue; gid++; const q = [o]; o.w9grp = gid; let n = 1; while (q.length && n < 8) { const a = q.shift(); for (const m of ms) { if (n >= 8) break; if (!m.w9grp && Math.hypot(m.x - a.x, m.y - a.y) < 90) { m.w9grp = gid; q.push(m); n++; } } } if (n === 1) o.w9grp = 0; } }
+    if (S.w9songT > 0) S.w9songT -= dt; tm('songT', 10, () => { S.w9songT = 3; w9Pulse(e, '#ff9ad5', 140); sfx('jackpot'); flash(L('세이렌의 노래! 묶인 몬스터가 빨라져요', 'セイレーンの歌！つながったモンスターが速くなる', "Siren's song! Linked monsters speed up"), '#ff9ad5', 1.4); });
+    for (const o of S.enemies) if (!o.boss && !o.dead && !o.w9k && (o.w4spd ?? 1) !== 0) o.w4spd = S.w9songT > 0 && o.w9grp ? 1.3 : 1; }
+  for (const u of S.units) if (u && u.w9dazT > 0) u.w9dazT -= dt;
+}; }
+{ const st0 = stats; stats = function (u) { const r = st0(u); if (!u || !(u.w9dazT > 0)) return r; return Object.assign({}, r, { rate: r.rate * 2.5 }); }; }
+{ const f0 = w3Draw; w3Draw = function (e, h) {
+  f0(e, h); if (!W9[e.bk]) return;
+  const line = (a, b, col, w, dash) => { ctx.save(); ctx.globalAlpha = 0.55 + 0.2 * Math.sin(T * 7); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(a.x, a.y - (a.boss ? h * 0.4 : 12)); ctx.lineTo(b.x, b.y - (b.boss ? h * 0.4 : 12)); ctx.stroke(); ctx.restore(); };
+  let ty = e.y - h - 10; const tag = (s, col) => { text(s, e.x, ty, 11, col, 'center', 3); ty -= 13; };
+  if (e.invT > 0) { ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#fff3c8'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(e.x, e.y - h * 0.45, h * 0.55, h * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  for (const o of w9Objs(e, 'escort')) line(e, o, '#ffd27a', 3);
+  if (e.bk === 'p9_moonkeeper' && !(e.beamOff > 0)) for (const o of (e.w9beam || [])) if (!o.dead) line(e, o, S.B.purify ? '#8899aa' : '#9fd8ff', 4);
+  if (w9Has(e, 'p9_starbloom')) { ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(T * 4); ctx.fillStyle = '#9be36d'; ctx.beginPath(); ctx.ellipse(e.x, e.y - 10, e.w9auraBig > 0 ? 160 : 120, (e.w9auraBig > 0 ? 160 : 120) * 0.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  for (const o of w9Objs(e, 'orb')) { ctx.save(); ctx.globalAlpha = 0.95; ctx.fillStyle = '#e6f2ff'; ctx.strokeStyle = '#6f9cff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x, o.y - 14, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); text('✦', o.x, o.y - 14, 10, '#4a6fd0', 'center', 0); }
+  { const ns = w9Objs(e, 'node'); const cur = ns.reduce((m, o) => Math.min(m, o.w9n), 99); ns.sort((a, b) => a.w9n - b.w9n); for (let k = 0; k + 1 < ns.length; k++) line(ns[k], ns[k + 1], '#ffe08a', 2, [4, 4]); for (const o of ns) text(String(o.w9n), o.x, o.y - 30, o.w9n === cur ? 15 : 12, o.w9n === cur ? '#ffe08a' : 'rgba(255,255,255,.5)', 'center', 3); }
+  for (const o of S.enemies) if (o.w9mark && !o.dead) text(o.w9mark === 'cond' ? '⚔' : '⚖', o.x, o.y - 32, 14, o.w9mark === 'cond' ? '#ff5d5d' : '#ffffff', 'center', 3);
+  for (const o of S.enemies) if (o.w9tied === e && !o.dead) line(e, o, '#dfe6ff', 1.5, [2, 3]);
+  if (e.bk === 'p9_lyrasiren') { const gs = {}; for (const o of S.enemies) if (o.w9grp && !o.dead) (gs[o.w9grp] = gs[o.w9grp] || []).push(o); for (const g of Object.values(gs)) for (let k = 0; k + 1 < g.length; k++) line(g[k], g[k + 1], '#ff9ad5', 2); }
+  for (let i = 0; i < S.units.length; i++) { const u = S.units[i]; if (u && u.w9dazT > 0) { const [cx, cy] = cellCenter(i); text('✸', cx + CELL / 2 - 10, cy - CELL / 2 + 10, 13, '#ffffff', 'center', 3); } }
+  if (w9Has(e, 'p9_cometknight') && w9Objs(e, 'orb').length) tag(L('구슬 ', '宝珠 ', 'Orbs ') + w9Objs(e, 'orb').length + ' · ×' + (1 - 0.2 * w9Objs(e, 'orb').length).toFixed(1), '#b8d8ff');
+  if (w9Has(e, 'p9_zodiacwarden')) { const n = w9Objs(e, 'node').length; if (n) tag(L('진형 ', '陣形 ', 'Nodes ') + n, '#ffe08a'); else if (e.w9bonusT > 0) tag('×1.5 ' + e.w9bonusT.toFixed(1), '#ffe08a'); }
+  if (w9Has(e, 'p9_owlsage')) { const n = S.enemies.filter(o => o.w9tied === e && !o.dead).length; if (n) tag(L('실 ', '糸 ', 'Threads ') + n + ' · ×' + Math.max(0.28, 1 - 0.18 * n).toFixed(2), '#dfe6ff'); }
+  if (e.bk === 'p9_moonkeeper' && e.beamOff > 0) tag(L('빔 끊김 ', 'ビーム切断 ', 'Beam cut ') + e.beamOff.toFixed(1), '#9fd8ff');
+  if (w9Q(e)) tag(L(w9Ph(e) + '단계', '第' + w9Ph(e) + '形態', 'Phase ' + w9Ph(e)), '#ffe08a');
+}; }
+{ const f0 = w3Kill; w3Kill = function (e) { f0(e); if (W9[e.bk]) { w9Clear(e); if (S.w9b === e) S.w9b = null; S.w9songT = 0; for (const u of S.units) if (u) { u.w9dazT = 0; u.w9win = null; } } }; }
+
+
+// ===== 10부 (웨이브 901~1000, v3.1.0): 혼돈·종말·창세. 적응·카운트다운·흡수·분열·강탈·가시·별똥별·되감기·삼중 저주, 1000 진짜 최종 보스 + 엔딩·크레딧 =====
+// 지역-보스 짝 맞춤: 정원사↔허무의 정원, 목자↔별이 지는 들판, 시간의 군주↔시간의 강, 파수꾼↔최후의 성채, 창세신↔최초의 빛
+THEMES.push(
+  { id: 'p10_worldedge', mus: 'sky', bg: 'bg_p10_worldedge', name: L("세계의 끝 절벽", "世界の果ての断崖", "World's Edge"), path: ['#7a6f5a', '#b9a98a', 'rgba(159,196,255,0.5)'] },
+  { id: 'p10_shattersky', mus: 'chaos', bg: 'bg_p10_shattersky', name: L("깨진 하늘", "砕けた空", "Shattered Sky"), path: ['#6e6880', '#a8a0c0', 'rgba(183,168,255,0.5)'] },
+  { id: 'p10_primsea', mus: 'sea', bg: 'bg_p10_primsea', name: L("태초의 바다", "太古の海", "Primordial Sea"), path: ['#64857a', '#9fc8b8', 'rgba(95,214,208,0.5)'] },
+  { id: 'p10_genforge', mus: 'lava', bg: 'bg_p10_genforge', name: L("창세의 용광로", "創世の溶鉱炉", "Genesis Forge"), path: ['#755c47', '#b08a6a', 'rgba(255,154,90,0.5)'] },
+  { id: 'p10_chaosrift', mus: 'chaos', bg: 'bg_p10_chaosrift', name: L("혼돈의 균열", "混沌の裂け目", "Chaos Rift"), path: ['#665c76', '#9a8ab0', 'rgba(224,122,255,0.5)'] },
+  { id: 'p10_voidgarden', mus: 'forest', bg: 'bg_p10_voidgarden', name: L("허무의 정원", "虚無の庭園", "Garden of Nothing"), path: ['#6f7a6a', '#a9b8a0', 'rgba(166,227,176,0.5)'] },
+  { id: 'p10_starfall', mus: 'crystal', bg: 'bg_p10_starfall', name: L("별이 지는 들판", "星降る野原", "Starfall Fields"), path: ['#7a756a', '#b7b0a0', 'rgba(143,184,255,0.5)'] },
+  { id: 'p10_timeriver', mus: 'sea', bg: 'bg_p10_timeriver', name: L("시간의 강", "時の大河", "River of Time"), path: ['#707b80', '#a8b8c0', 'rgba(127,224,255,0.5)'] },
+  { id: 'p10_bastion', mus: 'castle', bg: 'bg_p10_bastion', name: L("영웅들의 최후 성채", "英雄たちの最後の砦", "Last Bastion"), path: ['#85755c', '#c8b08a', 'rgba(255,196,106,0.5)'] },
+  { id: 'p10_firstlight', mus: 'chaos', bg: 'bg_p10_firstlight', name: L("최초의 빛", "最初の光", "The First Light"), path: ['#90856a', '#d8c8a0', 'rgba(255,241,184,0.5)'] });
+Object.assign(BOSSES, {
+  p10_adapter: { spr: 'p10_adapter', h: 62, hp: 1, name: L("적응하는 거상", "適応する巨像", "Adaptive Colossus"), hint: L("가장 많이 때린 영웅에게 내성이 생겨요! 골고루 공격하세요", "一番攻撃したヒーローに耐性がつく！バランスよく攻撃しよう", "Builds resistance to your top hero type! Spread the damage") },
+  p10_doombell: { spr: 'p10_doombell', h: 62, hp: 1, name: L("종말의 종지기", "終末の鐘守", "Doom Bellringer"), hint: L("종이 5번 울리면 보스가 회복해요! 빠르게 몰아쳐서 종을 늦춰요", "鐘が5回鳴るとボスが回復！一気に攻めて鐘を遅らせよう", "Five rings heal the boss! Burst it down to delay the bell") },
+  p10_tidemaw: { spr: 'p10_tidemaw', h: 62, hp: 1, name: L("태초의 해수", "太古の海獣", "Primordial Tidemaw"), hint: L("원거리 공격을 삼키고 커져요! 근접 영웅과 스킬로 깎아요", "遠距離攻撃を飲み込んで大きくなる！近接とスキルで削ろう", "It swallows ranged shots and grows! Use melee heroes and skills") },
+  p10_forgeheart: { spr: 'p10_forgeheart', h: 62, hp: 1, name: L("창세의 대장장이", "創世の鍛冶神", "Genesis Smith"), hint: L("체력 절반에서 원소 핵 4개로 갈라져요! 20초 안에 모두 부숴요", "HP半分で元素核4つに分裂！20秒以内に全部壊そう", "At half HP it splits into 4 cores! Break them all within 20s") },
+  p10_rifttaker: { spr: 'p10_rifttaker', h: 62, hp: 1, name: L("균열의 약탈자", "裂け目の略奪者", "Rift Plunderer"), hint: L("카드 효과를 훔쳐 가요! 처치하면 돌려받고 골드도 더 받아요", "カード効果を盗む！倒せば戻ってゴールドも増える", "Steals your card buffs! Defeat it to get them back with bonus gold") },
+  p10_gardener: { spr: 'p10_gardener', h: 62, hp: 1, name: L("허무의 정원사", "虚無の庭師", "Gardener of Nothing"), hint: L("가시가 자란 영웅은 약해져요! 다른 칸으로 옮기면 가시가 끊겨요", "トゲが生えたヒーローは弱る！別のマスへ動かせば切れる", "Thorned heroes weaken! Move them to another cell to cut the thorns") },
+  p10_starherder: { spr: 'p10_starherder', h: 62, hp: 1, name: L("별을 모는 목자", "星追いの牧者", "Starherder"), hint: L("떨어지는 별을 땅에 닿기 전에 부숴요! 닿으면 보스가 단단해져요", "落ちる星を地面に着く前に壊そう！着くとボスが硬くなる", "Break falling stars before they land! Landed stars harden the boss") },
+  p10_chronarch: { spr: 'p10_chronarch', h: 62, hp: 1, name: L("시간의 강 군주", "時の大河の君主", "Chronarch of the River"), hint: L("체력을 4초 전으로 되감아요! 되감기 직전에 큰 한 방이나 기절로 끊어요", "HPを4秒前に巻き戻す！直前に大技かスタンで止めよう", "Rewinds its HP by 4s! Interrupt with a big hit or stun") },
+  p10_lastwarden: { spr: 'p10_lastwarden', h: 62, hp: 1, name: L("최후의 성채 파수꾼", "最後の砦の番人", "Last Warden"), hint: L("영웅 셋에게 침묵·봉인·약화를 동시에 걸어요! 음유시인·개척자 곁은 약화를 막아요", "3人に沈黙・封印・弱体を同時に！吟遊詩人・開拓者の隣は弱体を防ぐ", "Silences, seals and weakens three heroes! Heroes next to a Bard or Pioneer resist weaken") },
+  p10_firstflame: { spr: 'p10_firstflame', h: 76, hp: 1.6, name: L("최초의 불꽃, 창세신", "最初の炎・創世神", "Firstflame, the Genesis God"), hint: L("1부부터 10부까지의 힘을 모두 써요! 5단계를 버티면 진짜 엔딩", "第1部から第10部までの力をすべて使う！5段階を越えれば真のエンディング", "Wields the power of all ten parts! Survive 5 phases for the true ending") }
+});
+const W10 = { p10_adapter: 1, p10_doombell: 1, p10_tidemaw: 1, p10_forgeheart: 1, p10_rifttaker: 1, p10_gardener: 1, p10_starherder: 1, p10_chronarch: 1, p10_lastwarden: 1, p10_firstflame: 1 };
+BOSS_ORDER.push(...Object.keys(W10)); Object.assign(W3, W10); LATE_IMGS.push(...Object.keys(W10));
+ACH.push(
+  { id: 'w950', icon: 'chest', name: L("웨이브 950 돌파 (균열의 약탈자 처치)", "ウェーブ950突破（裂け目の略奪者撃破）", "Reach wave 950 (Rift Plunderer)"), goal: 950, val: () => Math.max(store.best, expBest()), r: 15000 },
+  { id: 'w1000', icon: 'chest', name: L("웨이브 1000 돌파 (창세신 처치, 진짜 엔딩)", "ウェーブ1000突破（創世神撃破・真のエンディング）", "Reach wave 1000 (Genesis God, True Ending)"), goal: 1000, val: () => Math.max(store.best, expBest()), r: 30000 });
+W_PARTS.push({ n: 10, last: 1000, fin: 'p10_firstflame', banner: L("진짜 엔딩! 창세신 처치", "真のエンディング！創世神撃破", "TRUE ENDING! Genesis God defeated"), sub: L("1000번의 파도를 모두 넘었어요", "1000の波をすべて越えました", "You have crossed all 1000 waves") });
+// 체력 성장: 901~1000은 웨이브당 1.016 (단련·각성이 이미 최대라 판 안 성장만 남음. 1.02면 100웨이브에 ×7.2, 1.016이면 ×4.9 + 1000 보스 ×1.6)
+TUNE.G12 = 1.016; { const gi = GROW.findIndex(g => g[0] === 1000); if (gi >= 0) GROW[gi] = [1000, 'G12']; else GROW.splice(GROW.length - 1, 0, [1000, 'G12']); }
+const w10F = e => e.bk === 'p10_firstflame';
+const w10Ph = e => w10F(e) ? (e.hp < e.max * 0.2 ? 5 : e.hp < e.max * 0.4 ? 4 : e.hp < e.max * 0.6 ? 3 : e.hp < e.max * 0.8 ? 2 : 1) : 0;
+const W10_PH = { 4: ['p10_adapter', 'p10_doombell'], 5: ['p10_rifttaker', 'p10_gardener'] };
+const w10Has = (e, m) => e.bk === m || (w10F(e) && (W10_PH[w10Ph(e)] || []).includes(m));
+const W10_GRP = { sword: 0, dwarf: 0, breaker: 0, ninja: 0, magic: 1, ice: 1, storm: 1, alch: 1, chrono: 1, bard: 1, bow: 2, sniper: 2, hunter: 2, bomber: 2, pioneer: 2, cat: 2 };
+const W10_MELEE = { sword: 1, dwarf: 1, breaker: 1, ninja: 1 };
+const W10_COL = [['#ff6a4d', L('빨강: 근접 무효', '赤：近接無効', 'RED: melee blocked')], ['#8f7bff', L('보라: 마법 무효', '紫：魔法無効', 'VIOLET: magic blocked')], ['#4fd1a5', L('초록: 원거리 무효', '緑：遠距離無効', 'GREEN: ranged blocked')]];
+const w10Pulse = (e, col, r1) => S.fx.push({ k: 'shock', x: e.x, y: e.y - 28, col, r0: 8, r1: r1 || 90, w: 5, t: 0.45, max: 0.45 });
+const w10Boss = () => S.enemies.find(o => o.boss && !o.dead && W10[o.bk]);
+function w10Clear() { S.w10th = null; S.w10bell = 0; S.w10fog = 0; if (S.w10stolen) { S.w10stolen = 0; } for (const o of S.enemies) if ((o.w10star || o.w10core) && !o.dead) o.dead = true; for (const u of S.units) if (u) { u.w10seal = 0; u.w10weak = 0; } }
+function w10Steal(e, max) { if ((S.w10stolen || 0) >= max || !(S.picked && S.picked.length)) return; S.w10stolen = (S.w10stolen || 0) + 1; w10Pulse(e, '#e07aff', 110); sfx('zap'); flash(L('카드 효과를 빼앗겼어요! 처치하면 돌려받아요', 'カード効果を奪われた！倒せば戻る', 'A card buff was stolen! Defeat it to get it back'), '#e07aff', 1.8); }
+function w10Thorn(e, n) { if (!S.w10th) S.w10th = {}; const occ = S.units.map((u, i) => u && !S.w10th[i] ? i : -1).filter(i => i >= 0).sort(() => Math.random() - 0.5).slice(0, n); for (const i of occ) { S.w10th[i] = { u: S.units[i], t: 9 }; const [cx, cy] = cellCenter(i); S.fx.push({ k: 'shock', x: cx, y: cy, col: '#a6e3b0', r0: 6, r1: 30, w: 4, t: 0.35, max: 0.35 }); } if (occ.length) { sfx('poof'); flash(L('가시가 자랐어요! 영웅을 옮겨 끊어요', 'トゲが生えた！ヒーローを動かして切ろう', 'Thorns grew! Move heroes to cut them'), '#a6e3b0', 1.4); } }
+function w10Stars(e) { for (let k = 0; k < 3; k++) { const i0 = S.enemies.length; w4Minion(e, 'slime', 1, 1, { w10star: 2.5, w4spd: 0, w10of: e }); const o = S.enemies[S.enemies.length - 1]; if (S.enemies.length === i0 || !o) continue; o.hp = o.max = Math.max(1, Math.round(e.max * 0.006)); o.d = Math.random() * PER; const [x, y] = pathPos(o.d); o.x = x; o.y = y; o.placed = true; } sfx('zap'); }
+function w10Split(e) { e.w10split = 20; e.w10didSplit = 1; const els = ['fire', 'ice', 'storm', 'earth']; for (let k = 0; k < 4; k++) { w4Minion(e, 'slime', 1, 1, { w10core: els[k], w10of: e }); const o = S.enemies[S.enemies.length - 1]; if (!o || o.w10core !== els[k]) continue; o.hp = o.max = Math.max(1, Math.round(e.max * 0.18)); o.d = Math.max(0, e.d - 40 * (k + 1)); const [x, y] = pathPos(((o.d % PER) + PER) % PER); o.x = x; o.y = y; o.placed = true; } w10Pulse(e, '#ff9a5a', 140); addShake(0.4); sfx('bigboom'); banner(L('원소 분열!', '元素分裂！', 'Elemental split!'), L('20초 안에 핵 4개를 모두 부숴요', '20秒以内に核を4つ全部壊そう', 'Break all 4 cores within 20s'), '#ff9a5a', 2); }
+function w10Curse(e) { const n = e.hp < e.max * 0.4 ? 2 : 1, occ = S.units.map((u, i) => u ? i : -1).filter(i => i >= 0 && S.units[i] !== e.w10last).sort(() => Math.random() - 0.5); if (!occ.length) return; let k = 0; const take = () => occ[k++ % occ.length];
+  for (let j = 0; j < n; j++) { const u = S.units[take()]; if (u) { u.blockT = Math.max(u.blockT || 0, 2.5); u.atk = null; e.w10last = u; } }
+  for (let j = 0; j < n; j++) { const u = S.units[take()]; if (u) u.w10seal = 4; }
+  for (let j = 0; j < n; j++) { const i = take(), u = S.units[i]; if (!u) continue; const r = Math.floor(i / COLS), c = i % COLS; let safe = false; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr2 = r + dr, cc = c + dc; if (rr2 < 0 || cc < 0 || rr2 >= ROWS || cc >= COLS) continue; const nb = S.units[rr2 * COLS + cc]; if (nb && (nb.type === 'bard' || nb.type === 'pioneer')) safe = true; } if (!safe) u.w10weak = 5; }
+  w10Pulse(e, '#ffc46a', 120); sfx('zap'); flash(L('삼중 저주! 침묵·봉인·약화', '三重の呪い！沈黙・封印・弱体', 'Triple curse! Silence, seal, weaken'), '#ffc46a', 1.6); }
+function w10Ending() {
+  if (document.getElementById('w10end')) return; paused = true;
+  const lines = L(["최초의 불꽃이 잦아들고, 세계는 다시 처음의 빛을 되찾았어요.", "검과 활, 마법과 깃발. 함께 싸운 모든 영웅이 당신의 이름을 기억할 거예요.", "여기가 끝이지만, 전장은 언제든 당신을 기다려요."], ["最初の炎は静まり、世界は再びはじまりの光を取り戻しました。", "剣と弓、魔法と旗。共に戦ったすべてのヒーローが、あなたの名前を覚えています。", "ここが終わり。でも戦場は、いつでもあなたを待っています。"], ["The First Flame settles, and the world regains its first light.", "Sword and bow, magic and banner: every hero who fought beside you will remember your name.", "This is the end, but the battlefield will always be waiting for you."]);
+  const cred = L(["스핀 디펜스를 1000 웨이브까지 플레이해 줘서 정말 고마워요.", "웨이브 10에서 시작한 작은 게임이, 여러분의 기록과 의견 덕분에 여기까지 왔어요.", "개발: Beoms (AI와 함께 만들었어요)", "다음 업데이트에서 또 만나요!"], ["スピンディフェンスを1000ウェーブまで遊んでくれて本当にありがとう。", "ウェーブ10から始まった小さなゲームが、みなさんの記録と声のおかげでここまで来ました。", "開発：Beoms（AIと一緒に作りました）", "次のアップデートでまた会いましょう！"], ["Thank you so much for playing Spin Defense all the way to wave 1000.", "A small game that started at wave 10 grew this far thanks to your records and feedback.", "Developed by Beoms (made together with AI)", "See you in the next update!"]);
+  const box = 'width:min(330px,88vw);background:linear-gradient(#5a4890,#241a4c);border:3px solid #ffe08a;border-radius:20px;padding:22px 18px 16px;text-align:center;color:#fff;box-shadow:0 0 50px rgba(255,224,138,.6)';
+  const btn = 'margin-top:16px;width:100%;font:16px inherit;font-family:inherit;padding:12px;border-radius:12px;border:0;color:#fff';
+  const w = document.createElement('div'); w.id = 'w10end'; w.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(255,241,184,.45),rgba(10,6,24,.92));font-family:' + FONT.replace(/"/g, "'");
+  const pg1 = '<div style="' + box + '"><img src="assets/p10_firstflame.png" alt="" style="height:110px"><div style="font-size:12px;color:#ffe08a;letter-spacing:2px;margin-top:4px">TRUE ENDING · WAVE 1000</div><div style="font-size:21px;color:#fff3c8;margin:6px 0 12px">' + L("진짜 엔딩! 창세신 처치", "真のエンディング！創世神撃破", "TRUE ENDING! Genesis God defeated") + '</div>' + lines.map(s => '<div style="font-size:14px;line-height:1.7;opacity:.92">' + s + '</div>').join('') + '<button id="w10next" style="' + btn + ';background:#8f7bff">' + L('다음', '次へ', 'Next') + ' ▶</button></div>';
+  const pg2 = '<div style="' + box + '"><div style="font-size:12px;color:#ffe08a;letter-spacing:2px">CREDITS</div><div style="font-size:24px;color:#fff3c8;margin:6px 0 12px">' + L('고마워요!', 'ありがとう！', 'Thank you!') + '</div>' + cred.map((s, i) => '<div style="font-size:' + (i === 2 ? 13 : 14) + 'px;line-height:1.7;opacity:' + (i === 2 ? .75 : .92) + ';margin-top:' + (i === 2 ? 8 : 0) + 'px">' + s + '</div>').join('') + '<button id="w10go" style="' + btn + ';background:#ff4f72">' + L('계속하기 (무한 모드)', '続ける（エンドレス）', 'Continue (Endless)') + '</button></div>';
+  w.innerHTML = pg1; document.body.appendChild(w);
+  w.querySelector('#w10next').onclick = () => { sfx('click'); w.innerHTML = pg2; w.querySelector('#w10go').onclick = () => { w.remove(); paused = false; sfx('click'); }; };
+}
+{ const f0 = w3Spawn; w3Spawn = function (e) { f0(e); if (!W10[e.bk]) return;
+  w10Clear(); Object.assign(e, { phase: 1, w4spd: 1, adT: 3, adDecT: 4, adHist: [], adSt: {}, bellT: 8, bellN: 0, bellIv: 8, bellDelayed: 0, dpsHist: [], tmSt: 0, tmMelee: 0, tmHeal10: 0, tmHeal20: 0, stealT: 10, thornT: 7, starT: 6, starDr: 0, rwT: 9, rwTele: 0, hpHist: [], hpRecT: 1, vulnT: 0, curseT: 8, slimeT: 8, chargeT2: 7, chargeOn: 0, shT: 0, w10sh: 0, mirT: 8, mirOn: 0, colI: 0, colT: 5, invT: 0, w10split: 0, w10didSplit: 0 }); }; }
+{ const f0 = w3Dmg; w3Dmg = function (e, dmg, showNum, crit) {
+  dmg = f0(e, dmg, showNum, crit); if (dmg == null || !W10[e.bk]) return dmg;
+  if (e.invT > 0 || e.w10split > 0) return null;
+  const src = S.srcType;
+  if (w10Has(e, 'p10_adapter') && src && TYPES[src]) { e.adHist.push([S.time, src, dmg]); const st = e.adSt[src] || 0; if (st) dmg *= 1 - 0.15 * st; }
+  if (w10Has(e, 'p10_doombell')) e.dpsHist.push([S.time, dmg]);
+  if (e.bk === 'p10_tidemaw') { const ranged = src && TYPES[src] && !W10_MELEE[src];
+    if (ranged) { if (Math.random() < 0.25) { e.tmSt = Math.min(20, e.tmSt + 1); if (e.tmSt >= 10 && !e.tmHeal10) { e.tmHeal10 = 1; e.hp = Math.min(e.max, e.hp + e.max * 0.05); w3Fl(e, '+5%', 1); } if (e.tmSt >= 20 && !e.tmHeal20) { e.tmHeal20 = 1; e.hp = Math.min(e.max, e.hp + e.max * 0.05); w3Fl(e, '+5%', 1); } if (showNum && Math.random() < 0.2) w3Fl(e, L('흡수!', '吸収！', 'ABSORB!')); return null; } dmg *= 1 - 0.02 * e.tmSt; }
+    else if (src && (W10_MELEE[src] || src === 'skill')) { if (++e.tmMelee >= 5) { e.tmMelee = 0; if (e.tmSt > 0) e.tmSt--; } } }
+  if (w10Has(e, 'p10_starherder') && e.starDr) dmg *= 1 - e.starDr;
+  if (e.bk === 'p10_chronarch') { if (e.rwTele > 0 && (dmg >= e.max * 0.025 || src === 'skill')) { e.rwTele = 0; e.rwT = 9; e.vulnT = 3; w10Pulse(e, '#7fe0ff', 100); w3Fl(e, L('되감기 저지!', '巻き戻し阻止！', 'REWIND STOPPED!')); sfx('shatter'); } if (e.vulnT > 0) dmg *= 1.25; }
+  if (w10F(e)) { const ph = w10Ph(e);
+    if (ph === 2 && e.w10sh > 0) { const a = Math.min(e.w10sh, dmg * (src === 'breaker' ? 3 : 1)); e.w10sh -= a; dmg -= src === 'breaker' ? a / 3 : a; if (e.w10sh <= 0) { e.shT = 9; w10Pulse(e, '#fff3b0', 80); sfx('shatter'); } if (dmg <= 0) return null; }
+    if (ph === 3) { if (e.mirOn > 0) dmg *= 0.1; const g = W10_GRP[src]; if (g != null && g === e.colI) dmg *= 0.2; }
+    if (ph === 5) dmg = Math.min(dmg, e.max * 0.012); }
+  return dmg; }; }
+{ const f0 = w3Tick; w3Tick = function (e, dt) {
+  f0(e, dt); if (!W10[e.bk] || e.down) return;
+  if (!e.w10bt && S.mode !== 'boss' && S.bossT > 0) { e.w10bt = 1; const add = w10F(e) ? 80 : 10; S.bossT += add; S.bossMax = (S.bossMax || TUNE.bossTime) + add; }
+  if (e.invT > 0) { e.invT -= dt; e.stunT = Math.max(e.stunT || 0, 0.1); }
+  if (e.vulnT > 0) e.vulnT -= dt;
+  if (w10F(e)) { const ph = w10Ph(e); if (ph > (e.phase || 1)) { e.phase = ph; e.invT = 1.5; e.mirOn = 0; e.w4spd = ph === 5 ? 1.4 : 1; if (ph === 2) e.w10sh = e.max * 0.1; S.w10fog = ph === 2 ? 1 : 0; flashScreen(0.45, ['#fff3c8', '#ffd6a0', '#d8c8ff', '#a6e3b0', '#fff1b8'][ph - 1]); addShake(0.5); sfx('boss');
+      banner(L('창세신 ' + ph + '단계!', '創世神 第' + ph + '形態！', 'Genesis God phase ' + ph + '!'), [L('1·2부의 메아리', '第1・2部の残響', 'Echo of Parts 1-2'), L('3부의 메아리: 방패와 안개', '第3部の残響：盾と霧', 'Echo of Part 3: shield and fog'), L('4·5부의 메아리: 거울과 오로라', '第4・5部の残響：鏡とオーロラ', 'Echo of Parts 4-5: mirror and aurora'), L('6~9부의 메아리: 적응과 종소리', '第6〜9部の残響：適応と鐘', 'Echo of Parts 6-9: adaptation and bell'), L('최후의 불꽃: 강탈·가시·분노', '最後の炎：強奪・トゲ・激怒', 'Final flame: theft, thorns, rage')][ph - 1], '#fff1b8', 2);
+      if (ph === 5 && S.mode !== 'boss') { S.bossT += 20; S.bossMax += 20; } }
+    const ph2 = w10Ph(e);
+    if (ph2 === 1) { e.slimeT -= dt; if (e.slimeT <= 0) { e.slimeT = 8; w4Minion(e, 'slime', 0.5, 6); sfx('poof'); } e.chargeT2 -= dt; e.warn = e.warn || e.chargeT2 < 0.8; if (e.chargeT2 <= 0) { e.chargeT2 = 7; e.chargeOn = 1; addShake(0.2); sfx('boss'); } if (e.chargeOn > 0) { e.chargeOn -= dt; e.w4spd = 2.6; if (e.chargeOn <= 0) e.w4spd = 1; } }
+    if (ph2 === 2 && e.w10sh <= 0) { e.shT -= dt; if (e.shT <= 0) { e.w10sh = e.max * 0.1; w10Pulse(e, '#fff3b0', 70); sfx('zap'); } }
+    if (ph2 === 3) { e.mirT -= dt; if (e.mirOn > 0) e.mirOn -= dt; e.warn = e.warn || e.mirT < 0.8; if (e.mirT <= 0) { e.mirT = 8; e.mirOn = 2.5; w10Pulse(e, '#d8f0ff', 90); } e.colT -= dt; if (e.colT <= 0) { e.colT = 5; e.colI = (e.colI + 1) % 3; w10Pulse(e, W10_COL[e.colI][0], 90); w3Fl(e, W10_COL[e.colI][1]); } }
+  }
+  if (w10Has(e, 'p10_adapter')) { e.adHist = e.adHist.filter(h => S.time - h[0] <= 6); e.adT -= dt; const cap = w10F(e) ? 3 : 5;
+    if (e.adT <= 0) { e.adT = 3; const sum = {}; for (const [, t, d] of e.adHist) sum[t] = (sum[t] || 0) + d; const top = Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; if (top) { e.adSt[top] = Math.min(cap, (e.adSt[top] || 0) + 1); e.adTop = top; w3Fl(e, TYPES[top].name + ' -' + 15 * e.adSt[top] + '%'); } }
+    e.adDecT -= dt; if (e.adDecT <= 0) { e.adDecT = 4; for (const k of Object.keys(e.adSt)) if (k !== e.adTop && e.adSt[k] > 0) e.adSt[k]--; } }
+  if (w10Has(e, 'p10_doombell')) { const maxR = w10F(e) ? 3 : 5, iv0 = w10F(e) ? 7 : 8; e.dpsHist = e.dpsHist.filter(h => S.time - h[0] <= 4);
+    if (!e.bellDelayed && e.dpsHist.reduce((a, h) => a + h[1], 0) >= e.max * 0.08) { e.bellDelayed = 1; e.bellT += 2; w3Fl(e, L('종 지연 +2초', '鐘 遅延 +2秒', 'BELL +2s')); }
+    e.bellT -= dt; e.warn = e.warn || e.bellT < 0.8; if (e.bellT <= 0) { e.bellN++; e.bellDelayed = 0; S.w10bell = e.bellN; w10Pulse(e, '#fff0a8', 130); sfx('boss'); w3Fl(e, '🔔 ' + e.bellN + '/' + maxR);
+      if (e.bellN >= maxR) { e.hp = Math.max(e.hp, e.max * 0.6); e.bellN = 0; S.w10bell = 0; e.bellIv = w10F(e) ? 7 : 6; flashScreen(0.3, '#fff0a8'); banner(L('종말의 종!', '終末の鐘！', 'The Doom Bell tolls!'), L('보스가 체력 60%까지 회복했어요', 'ボスがHP60%まで回復', 'The boss healed to 60% HP'), '#fff0a8', 1.8); }
+      e.bellT = w10F(e) ? iv0 : e.bellIv; } }
+  if (e.bk === 'p10_forgeheart' && !e.w10didSplit && e.hp < e.max * 0.5) w10Split(e);
+  if (e.w10split > 0) { e.stunT = Math.max(e.stunT || 0, 0.1); e.w10split -= dt; const cores = S.enemies.filter(o => o.w10core && o.w10of === e && !o.dead && o.hp > 0);
+    if (!cores.length) { e.w10split = 0; w10Pulse(e, '#ffe39a', 160); banner(L('핵 4개 파괴!', '核4つ破壊！', 'All 4 cores broken!'), L('창세의 대장장이가 쓰러졌어요', '創世の鍛冶神が倒れた', 'The Genesis Smith falls'), '#ffe39a', 1.8); e.hp = 0; killEnemy(e); return; }
+    if (e.w10split <= 0) { const sum = cores.reduce((a, o) => a + o.hp, 0); for (const o of cores) o.dead = true; e.hp = Math.min(e.max, sum * 1.5); e.w10split = 0; w10Pulse(e, '#ff6a2a', 140); sfx('boss'); banner(L('핵이 다시 합쳐졌어요!', '核が再合体！', 'The cores merged back!'), L('남은 체력 ×1.5로 돌아왔어요', '残りHP×1.5で復活', 'It returns with 1.5x the remaining HP'), '#ff6a2a', 1.8); } }
+  if (w10Has(e, 'p10_rifttaker')) { e.stealT -= dt; e.warn = e.warn || e.stealT < 0.8; if (e.stealT <= 0) { e.stealT = 10; w10Steal(e, w10F(e) ? 2 : 3); } }
+  if (w10Has(e, 'p10_gardener')) { e.thornT -= dt; if (e.thornT <= 0) { e.thornT = w10F(e) ? 8 : 7; w10Thorn(e, w10F(e) ? 2 : e.hp < e.max * 0.5 ? 4 : 3); } }
+  if (e.bk === 'p10_starherder') { e.starT -= dt; e.warn = e.warn || e.starT < 0.8; if (e.starT <= 0) { e.starT = 6; w10Stars(e); } }
+  if (e.bk === 'p10_chronarch') { e.hpRecT -= dt; if (e.hpRecT <= 0) { e.hpRecT = 1; e.hpHist.push(e.hp); if (e.hpHist.length > 6) e.hpHist.shift(); }
+    if ((e.stunT || 0) >= 0.5 && e.rwTele > 0) { e.rwTele = 0; e.rwT = 9; e.vulnT = 3; w3Fl(e, L('되감기 저지!', '巻き戻し阻止！', 'REWIND STOPPED!')); }
+    if (e.rwTele > 0) { e.rwTele -= dt; if (e.rwTele <= 0) { const old = e.hpHist.length >= 4 ? e.hpHist[e.hpHist.length - 4] : e.hp, heal = Math.min(e.max * 0.1, Math.max(0, old - e.hp)); if (heal > 0) { e.hp += heal; w3Fl(e, L('되감기 +', '巻き戻し +', 'REWIND +') + Math.round(heal / e.max * 100) + '%', 1); } w10Pulse(e, '#7fe0ff', 110); sfx('zap'); e.rwT = 9; } }
+    else { e.rwT -= dt; e.warn = e.warn || e.rwT < 1.2; if (e.rwT <= 0) { e.rwTele = 1; e.rwT = 9; } } }
+  if (e.bk === 'p10_lastwarden') { e.curseT -= dt; e.warn = e.warn || e.curseT < 0.8; if (e.curseT <= 0) { e.curseT = e.hp < e.max * 0.4 ? 6 : 8; w10Curse(e); } }
+}; }
+// 10부 전역 효과: 보스 틱에서 프레임당 한 번 (별, 가시, 저주 타이머, 몬스터 속도)
+{ const f0 = w3Tick; let lastT = -1; w3Tick = function (e, dt) {
+  f0(e, dt); if (!e.boss || !W10[e.bk] || S.time === lastT) return; lastT = S.time;
+  for (const o of S.enemies) if (o.w10star > 0 && !o.dead && o.hp > 0) { o.w10star -= dt; if (o.w10star <= 0) { o.dead = true; const b = o.w10of; if (b && !b.dead) { b.starDr = Math.min(0.3, (b.starDr || 0) + 0.06); w3Fl(b, L('별 착지 -', '星着地 -', 'STAR LANDED -') + Math.round(b.starDr * 100) + '%'); } for (const m of S.enemies) if (!m.dead && !m.boss) m.hp = Math.min(m.max, m.hp + m.max * 0.03); S.fx.push({ k: 'shock', x: o.x, y: o.y, col: '#8fb8ff', r0: 6, r1: 50, w: 5, t: 0.4, max: 0.4 }); sfx('thud'); } }
+  if (S.w10th) for (const k of Object.keys(S.w10th)) { const th = S.w10th[k]; th.t -= dt; if (th.t <= 0 || S.units[+k] !== th.u) delete S.w10th[k]; }
+  for (const u of S.units) if (u) { if (u.w10seal > 0) u.w10seal -= dt; if (u.w10weak > 0) u.w10weak -= dt; }
+  const sm = (1 + 0.08 * (S.w10bell || 0)) * (1 + 0.1 * (S.w10stolen || 0));
+  for (const o of S.enemies) { if (o.boss || o.dead || o.w10star || o.totem || o.w5banner) continue; if ((o.w4spd ?? 1) === 0) continue; o.w4spd = sm; }
+}; }
+{ const st0 = stats; stats = function (u) { const r = st0(u); if (!S || !u) return r; const th = S.w10th && Object.values(S.w10th).some(t => t.u === u); const stolen = S.w10stolen || 0;
+  if (!(th || stolen || u.w10seal > 0 || u.w10weak > 0 || S.w10fog)) return r;
+  let rate = r.rate, dmg = r.dmg, range = r.range; if (th) { rate *= 1.8; dmg *= 0.75; } if (stolen) dmg *= 1 - 0.12 * stolen; if (u.w10seal > 0) dmg *= 0.5; if (u.w10weak > 0) range *= 0.75; if (S.w10fog) range *= 0.7;
+  return Object.assign({}, r, { rate, dmg, range }); }; }
+{ const f0 = w3Draw; w3Draw = function (e, h) {
+  f0(e, h); if (!W10[e.bk]) return;
+  let ty = e.y - h - 10; const tag = (s, col) => { text(s, e.x, ty, 11, col, 'center', 3); ty -= 13; };
+  if (e.invT > 0 || e.w10split > 0 || (e.mirOn > 0 && w10Ph(e) === 3)) { ctx.save(); ctx.globalAlpha = 0.75; ctx.strokeStyle = e.w10split > 0 ? '#ff9a5a' : e.mirOn > 0 ? '#d8f0ff' : '#fff3c8'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(e.x, e.y - h * 0.45, h * 0.55, h * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  if (w10F(e)) tag(L('단계 ', '第', 'Phase ') + w10Ph(e) + L('/5', '/5', '/5'), '#fff1b8');
+  if (w10Has(e, 'p10_adapter') && e.adTop && e.adSt[e.adTop]) tag(TYPES[e.adTop].name + ' -' + 15 * e.adSt[e.adTop] + '%', '#9fc4ff');
+  if (w10Has(e, 'p10_doombell')) tag('🔔 ' + e.bellN + '/' + (w10F(e) ? 3 : 5) + ' · ' + Math.max(0, e.bellT).toFixed(1), '#fff0a8');
+  if (e.bk === 'p10_tidemaw' && e.tmSt) tag(L('흡수 ', '吸収 ', 'Absorb ') + e.tmSt + '/20', '#5fd6d0');
+  if (e.w10split > 0) tag(L('핵 ', '核 ', 'Cores ') + S.enemies.filter(o => o.w10core && o.w10of === e && !o.dead).length + ' · ' + e.w10split.toFixed(1), '#ff9a5a');
+  if (w10Has(e, 'p10_rifttaker') && S.w10stolen) tag('🃏 ×' + S.w10stolen, '#e07aff');
+  if (e.starDr) tag('★ -' + Math.round(e.starDr * 100) + '%', '#8fb8ff');
+  if (e.bk === 'p10_chronarch') tag(e.rwTele > 0 ? L('되감기 ', '巻き戻し ', 'Rewind ') + e.rwTele.toFixed(1) : e.vulnT > 0 ? L('취약 +25%', '脆弱 +25%', 'Vulnerable +25%') : '⏳ ' + e.rwT.toFixed(1), e.rwTele > 0 ? '#ff6a4d' : '#7fe0ff');
+  if (w10F(e) && w10Ph(e) === 2 && e.w10sh > 0) tag(L('방패 ', '盾 ', 'Shield ') + Math.round(e.w10sh / e.max * 100) + '%', '#fff3b0');
+  if (w10F(e) && w10Ph(e) === 3) tag(W10_COL[e.colI][1], W10_COL[e.colI][0]);
+  // 별·핵 표시
+  for (const o of S.enemies) { if (o.dead) continue;
+    if (o.w10star > 0) { const a = 1 - o.w10star / 2.5; ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(T * 18); ctx.strokeStyle = '#8fb8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x, o.y, 26 - 14 * a, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); text('★', o.x, o.y - 36 + 24 * a, 18, '#fff3b0', 'center', 3); }
+    if (o.w10core) { const col = { fire: '#ff6a2a', ice: '#8fd8ff', storm: '#ffe066', earth: '#b08a6a' }[o.w10core]; ctx.save(); ctx.globalAlpha = 0.7; ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(o.x, o.y - 10, 16, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); text({ fire: '🔥', ice: '❄', storm: '⚡', earth: '⛰' }[o.w10core], o.x, o.y - 30, 13, '#fff', 'center', 2); } }
+  // 가시·저주 칸
+  if (S.w10th) for (const k of Object.keys(S.w10th)) { const [cx, cy] = cellCenter(+k), s = CELL - 6; ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#5a8f5f'; rr(cx - s / 2, cy - s / 2, s, s, 9); ctx.fill(); ctx.restore(); text('🌿 ' + S.w10th[k].t.toFixed(0), cx, cy - CELL / 2 + 9, 10, '#eaffd8', 'center', 3); }
+  for (let i = 0; i < S.units.length; i++) { const u = S.units[i]; if (!u || !(u.w10seal > 0 || u.w10weak > 0)) continue; const [cx, cy] = cellCenter(i); text((u.w10seal > 0 ? '🔒' : '') + (u.w10weak > 0 ? '⤵' : ''), cx + CELL / 2 - 12, cy - CELL / 2 + 10, 11, '#ffc46a', 'center', 2); }
+}; }
+{ const f0 = w3Kill; w3Kill = function (e) {
+  const wasRift = W10[e.bk] && w10Has(e, 'p10_rifttaker') && S.w10stolen;
+  f0(e); if (!W10[e.bk]) return;
+  if (wasRift) { const g = Math.round((60 + S.wave * 6) * 0.5 * (S.B.gold || 1)); S.gold += g; flash(L('빼앗긴 카드를 돌려받았어요! 골드 +', '奪われたカードが戻った！ゴールド +', 'Cards returned! Gold +') + g, '#e07aff', 1.8); }
+  w10Clear();
+  if (w10F(e) && S.wave >= 1000 && S.mode !== 'boss') setTimeout(() => { if (screen === 'play') w10Ending(); }, 4600);
+}; }
+
 function dragonBreath(e) {
   const idx = S.units.map((u, i) => u ? i : -1).filter(i => i >= 0).sort(() => Math.random() - 0.5).slice(0, 3);
   for (const i of idx) { const u = S.units[i], [cx0, cy0] = cellCenter(i); u.burnT = 2.5; u.atk = null; S.fx.push({ k: 'shock', x: cx0, y: cy0, col: '#ff8a2a', r0: 6, r1: 30, w: 5, t: 0.4, max: 0.4 }); puffs(cx0, cy0, 8, '255,140,50', 9); }
@@ -2349,7 +3012,7 @@ function killEnemy(e) {
   const g = Math.round((e.boss ? 60 + S.wave * 6 : 2 + Math.floor(S.wave / 4)) * S.B.gold * (1 + 0.08 * metaLv('bounty')));
   if (e.bk === 'mirrorwitch') S.enemies.forEach(o => { if (o.clone && !o.dead) { o.dead = true; puffs(o.x, o.y - 20, 8, '220,200,255', 10); shardsFx(o.x, o.y - 20, 6, '#e6dcff'); } });
   if (e.boss && S.mode === 'exp' && S.wave > (S.expBest0 || 0)) S.expGem = (S.expGem || 0) + 5;
-  if (e.boss && S.wave > 100 && (S.mode !== 'exp' || S.wave > (S.expBest0 || 0))) { const eb = 30 + Math.floor((S.wave - 100) / 2); S.endless = (S.endless || 0) + eb; setTimeout(() => { if (screen === 'play' && !(e.bk === 'primordial' && S.wave === 200) && !(e.bk === 'eclipse' && S.wave === 300) && !(e.bk === 'voidking' && S.wave === 400) && !(e.bk === 'p5_originking' && S.wave === 500)) { banner(L('무한 모드 보너스!', 'エンドレスボーナス！', 'Endless bonus!'), L(`보석 +${eb} (게임이 끝나면 받아요)`, `ジェム +${eb}（終了時に獲得）`, `Gems +${eb} (paid at game over)`), '#8fe3ff', 2.2); sfx('jackpot'); } }, 900); }
+  if (e.boss && S.wave > 100 && (S.mode !== 'exp' || S.wave > (S.expBest0 || 0))) { const eb = 30 + Math.floor((S.wave - 100) / 2), kw = S.wave, kbk = e.bk; S.endless = (S.endless || 0) + eb; setTimeout(() => { if (screen === 'play' && !(kw % 100 === 0 && kw <= W_END())) { banner(L('무한 모드 보너스!', 'エンドレスボーナス！', 'Endless bonus!'), L(`보석 +${eb} (게임이 끝나면 받아요)`, `ジェム +${eb}（終了時に獲得）`, `Gems +${eb} (paid at game over)`), '#8fe3ff', 2.2); sfx('jackpot'); } }, 900); }
   if (e.boss && S.mode === 'boss' && !S.enemies.some(x => x !== e && x.boss && x.hp > 0)) rushBossDown();
   if (e.boss) w3Kill(e);
   if (e.boss) { S.bossKills++; S.bossT = 0; if (e.bk === 'chaos' && S.wave >= 100 && !S.cleared && S.mode !== 'boss') { S.cleared = true; localStorage.setItem('sd_clear', '1'); setTimeout(() => { if (screen !== 'play') return; banner(L('엔딩! 혼돈의 군주 처치', 'エンディング！混沌の君主撃破', 'ENDING! Chaos Overlord defeated'), L('축하해요! 이제부터는 끝없는 도전이에요', 'おめでとう！ここからはエンドレス', 'Congrats! Endless mode from here'), '#ffe9a0', 4.5); flashScreen(0.5, '#fff6d6'); sfx('jackpot'); buzz([80, 60, 160]); S.units.forEach(q => { if (q) q.cheer = 3; }); for (let k = 0; k < 6; k++) setTimeout(() => { if (screen === 'play') { const [cx0, cy0] = cellCenter(Math.floor(Math.random() * 20)); burst(cx0, cy0, ['#ffd166', '#ff7ab6', '#8fe3ff', '#9be36d'][k % 4], 22); } }, k * 260); }, 700); track('game_clear', { wave: S.wave, play_sec: Math.round(S.time) }); }
