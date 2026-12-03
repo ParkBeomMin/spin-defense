@@ -1221,7 +1221,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.1.0';
+const GAME_VER = 'v3.1.1';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
@@ -1712,7 +1712,7 @@ function resumeRun(r) {
   r.units.forEach((u, i) => { S.units[i] = u ? { type: u[0], grade: u[1], cd: Math.random() * 0.4, anim: 0, born: 0.3 } : null; });
   for (const ci of r.picked || []) { const c = CARDS[ci]; if (c) { c.apply(S.B); S.picked.push(c); } }
   S.wave = r.wave - 1; S.waveT = 3; S.skipPick = !!r.pickDone; S.themeFade = 0;
-  preloadFor(r.wave); screen = 'play'; track('run_resume', { wave: r.wave });
+  preloadFor(r.wave); screen = 'play'; track('run_resume', { wave: r.wave }); runStart(RUN_ENTRY === 'retry' ? 'retry' : 'resume');
 }
 function openResumeDialog(r) {
   if (document.getElementById('codedlg')) return;
@@ -1730,6 +1730,10 @@ function openResumeDialog(r) {
   wrap.querySelector('#rsnew').onclick = () => { wrap.remove(); clearRun(); sfx('click'); newGame(); screen = 'play'; };
   wrap.addEventListener('pointerdown', e => { if (e.target === wrap) wrap.remove(); });
 }
+// v3.1.1 모드별 플레이 집계: 판이 시작될 때마다 run_start 한 번 (gm=normal/hard/exp/boss/weekly/daily, entry=first/new/retry/resume)
+let RUN_ENTRY = 'new';
+const gmOf = () => !S ? 'normal' : S.chal ? 'daily' : (S.mode || 'normal');
+function runStart(entry) { RUN_ENTRY = 'new'; setTimeout(() => { if (!S) return; const en = S.first ? 'first' : entry; track('run_start', { gm: gmOf(), entry: en, wave: S.wave || 0, app: APP ? 1 : 0, lang: LANG }); }, 0); }
 function newGame(chal = null, mode = 'normal') {
   if (chal) mode = 'normal';
   const wk = mode === 'weekly' ? weeklyDeck() : null; NOMETA = mode === 'weekly';
@@ -1748,6 +1752,7 @@ function newGame(chal = null, mode = 'normal') {
   if (mode === 'boss') { S.gold = S.goldShown = RUSH.gold0 + 25 * metaLv('gold'); LATE_IMGS.forEach(ensureImg); loadBg(THEMES[themeIdx(10)].bg); }
   if (S.cm.star) S.B.star *= S.cm.star;
   selected = -1; drag = null; paused = false;
+  runStart(RUN_ENTRY);
 }
 newGame();
 
@@ -3469,7 +3474,7 @@ function gameOver() {
   clearRun();
   screen = 'over'; drag = null; selected = -1; sfx(S.rushClear ? 'jackpot' : 'lose'); buzz(120);
   if (!S.playCounted) { S.playCounted = true; mission('play'); stInc('games'); }
-  track('game_over', { wave: S.wave, kills: S.kills, boss_fail: S.bossFail ? 1 : 0, revived: S.revived ? 1 : 0, cards: S.picked.length, spins: S.spins, play_sec: Math.round(S.time), deck: TYPE_KEYS.join(','), gems: S.gemsEarned || 0, auto: store.auto ? 1 : 0, gm: S.mode });
+  track('game_over', { wave: S.wave, kills: S.kills, boss_fail: S.bossFail ? 1 : 0, revived: S.revived ? 1 : 0, cards: S.picked.length, spins: S.spins, play_sec: Math.round(S.time), deck: TYPE_KEYS.join(','), gems: S.gemsEarned || 0, auto: store.auto ? 1 : 0, gm: gmOf() });
   if (S.mode === 'normal' && S.wave > (S.best0 ?? store.best)) { if (S.wave > store.best) store.best = S.wave; S.newBest = true; }
   if (S.mode === 'hard' && S.wave > hardBest()) { localStorage.setItem('sd_hbest', S.wave); S.newBest = true; }
   if (S.mode === 'boss') { if (S.rushSec == null) S.rushSec = Math.max(10, Math.round(S.rushLast ?? S.time)); S.rushScore = rushScore(S.bossKills, S.rushSec); const rb = rushBest(); if (!rb || S.rushScore > rushScore(rb.boss, rb.sec)) { localStorage.setItem('sd_rbest', JSON.stringify({ boss: S.bossKills, sec: S.rushSec })); S.newBest = S.bossKills > 0; } }
@@ -4744,7 +4749,7 @@ function activate(key) {
     case 'back': screen = screen === 'ach' ? 'missions' : 'title'; sfx('click'); break;
     case 'home': screen = 'shop'; sfx('click'); break;
     case 'share': sfx('click'); shareRecord(); break;
-    case 'retry': if (S.mode === 'exp') { track('retry', { last_wave: S.wave, gm: 'exp' }); sfx('click'); betweenGames(() => startExp()); break; } { track('retry', { last_wave: S.wave, chal: S.chal ? 1 : 0, gm: S.mode }); sfx('click'); const ch = S.chal ? todayChallenge() : null, gm = S.mode || 'normal'; betweenGames(() => { newGame(ch, gm); screen = 'play'; }); break; }
+    case 'retry': if (S.mode === 'exp') { track('retry', { last_wave: S.wave, gm: 'exp' }); sfx('click'); betweenGames(() => { RUN_ENTRY = 'retry'; startExp(); }); break; } { track('retry', { last_wave: S.wave, chal: S.chal ? 1 : 0, gm: gmOf() }); sfx('click'); const ch = S.chal ? todayChallenge() : null, gm = S.mode || 'normal'; betweenGames(() => { RUN_ENTRY = 'retry'; newGame(ch, gm); screen = 'play'; }); break; }
     case 'adx': if (adxShown()) showRewardAd(adxReward, adxKind()); break;
     case 'revive': if (adMode()) showRewardAd(revive, 'revive'); else ad = { t: REVIVE_WAIT, max: REVIVE_WAIT, onReward: revive, kind: 'wait' }; break;
     case 'resume': paused = false; quitAsk = 0; sfx('click'); break;
