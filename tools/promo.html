@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><title>promo</title>
+<style>@font-face{font-family:Jua;src:url(../assets/Jua-Regular.ttf)}body{margin:0;background:#222}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+// 홍보 이미지 생성기: 링크 미리보기(OG) 1200x630, 카드뉴스 1080x1350
+const L = s => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = s; });
+const IM = {};
+async function load() {
+  for (const n of ['bg.jpg', 'sword.png', 'bow.png', 'magic.png', 'ice.png', 'bard.png', 'ninja.png', 'storm.png', 'boss.png', 'star.png', 'coin.png', 'gem.png', 'chest.png']) IM[n.split('.')[0]] = await L('../assets/' + n);
+  for (const n of ['title', 'jackpot', 'late', 'boss']) IM['shot_' + n] = await L('../promo/shot_' + n + '.png');
+  await document.fonts.load('40px Jua');
+}
+const F = 'Jua, sans-serif';
+function cover(x, im, W, H, dark = 0.5) { const s = Math.max(W / im.width, H / im.height); x.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s); x.fillStyle = `rgba(16,8,40,${dark})`; x.fillRect(0, 0, W, H); }
+function rr(x, a, b, w, h, r) { x.beginPath(); x.roundRect(a, b, w, h, r); }
+function txt(x, s, a, b, size, col = '#fff', align = 'center', stroke = 0, sc = '#2a1050') { x.font = `${size}px ${F}`; x.textAlign = align; x.textBaseline = 'middle'; x.lineJoin = 'round'; if (stroke) { x.lineWidth = stroke; x.strokeStyle = sc; x.strokeText(s, a, b); } x.fillStyle = col; x.fillText(s, a, b); }
+function logo(x, cx, cy, k = 1) {
+  x.save(); x.translate(cx, cy); x.scale(k, k); x.rotate(-0.04);
+  txt(x, '스핀', 0, -50, 66, '#fff', 'center', 14, '#3a1a6a');
+  const g = x.createLinearGradient(0, -10, 0, 70); g.addColorStop(0, '#fff6c0'); g.addColorStop(0.5, '#ffc63a'); g.addColorStop(1, '#ff8a1f');
+  x.font = `96px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.lineWidth = 22; x.strokeStyle = '#3a1a6a'; x.strokeText('디펜스', 0, 34); x.lineWidth = 9; x.strokeStyle = '#a2481a'; x.strokeText('디펜스', 0, 34);
+  x.fillStyle = g; x.fillText('디펜스', 0, 32); x.restore();
+}
+function sprite(x, im, cx, bottom, h, flip) { if (!im) return; const w = h * im.width / im.height; x.save(); x.translate(cx, bottom); if (flip) x.scale(-1, 1); x.drawImage(im, -w / 2, -h, w, h); x.restore(); }
+function phone(x, shot, cx, cy, h) {
+  const w = h * 9 / 16; x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 40; x.shadowOffsetY = 16;
+  rr(x, cx - w / 2 - 14, cy - h / 2 - 14, w + 28, h + 28, 48); x.fillStyle = '#15102a'; x.fill(); x.restore();
+  x.save(); rr(x, cx - w / 2, cy - h / 2, w, h, 36); x.clip(); x.drawImage(shot, cx - w / 2, cy - h / 2, w, h); x.restore();
+  rr(x, cx - w / 2 - 14, cy - h / 2 - 14, w + 28, h + 28, 48); x.strokeStyle = '#ffcf5a'; x.lineWidth = 4; x.stroke();
+}
+function pill(x, s, cx, cy, size, bg = '#ff4f72') { x.font = `${size}px ${F}`; const w = x.measureText(s).width + size * 1.4; rr(x, cx - w / 2, cy - size * 0.85, w, size * 1.7, size * 0.85); x.fillStyle = bg; x.fill(); txt(x, s, cx, cy + 1, size, '#fff', 'center', 0); }
+const URL_TXT = 'parkbeommin.github.io/spin-defense';
+const MAKERS = {
+  og(x) { const W = 1200, H = 630; cover(x, IM.bg, W, H, 0.45);
+    sprite(x, IM.boss, 900, 470, 300); [['ice', 700, 600, 210, 0], ['magic', 800, 590, 230, 0], ['sword', 1000, 590, 230, 1], ['bow', 1110, 600, 210, 1]].forEach(([k, a, b, h, f]) => sprite(x, IM[k], a, b, h, f));
+    logo(x, 300, 230, 1.35); txt(x, '영웅을 소환하고, 합체해서 막아라!', 300, 420, 36, '#fff', 'center', 8);
+    pill(x, '설치 없이 무료 플레이', 300, 510, 34); },
+  card1(x) { const W = 1080, H = 1350; cover(x, IM.bg, W, H, 0.55);
+    txt(x, '소환 한 번에', W / 2, 150, 64, '#fff', 'center', 12); txt(x, '운명이 바뀌는 디펜스', W / 2, 240, 72, '#ffd166', 'center', 14);
+    phone(x, IM.shot_jackpot, W / 2, 790, 900); },
+  card2(x) { const W = 1080, H = 1350; cover(x, IM.bg, W, H, 0.6);
+    txt(x, '같은 영웅을 모아 합체!', W / 2, 140, 66, '#fff', 'center', 12);
+    const tiers = [['일반', '#c9ced6'], ['희귀', '#4fa3ff'], ['영웅', '#c070ff'], ['전설', '#ffb020'], ['신화', '#ff4fd8'], ['초월', '#ffe9a0']];
+    const heroes = ['sword', 'bow', 'magic', 'ice', 'storm', 'ninja'];
+    tiers.forEach(([n, c], i) => { const col = i % 3, row = Math.floor(i / 3), cx = 200 + col * 340, cy = 420 + row * 470;
+      rr(x, cx - 140, cy - 170, 280, 340, 36); x.fillStyle = 'rgba(30,16,60,.75)'; x.fill(); x.lineWidth = 6; x.strokeStyle = c; x.stroke();
+      if (i >= 4) { x.save(); x.shadowColor = c; x.shadowBlur = 40; sprite(x, IM[heroes[i]], cx, cy + 90, 230); x.restore(); } else sprite(x, IM[heroes[i]], cx, cy + 90, 230);
+      for (let s = 0; s <= i; s++) x.drawImage(IM.star, cx - (i + 1) * 17 + s * 34, cy + 100, 32, 32);
+      txt(x, n, cx, cy - 135, 44, c, 'center', 9);
+      if (i < 5) txt(x, '→', cx + 170, cy, 56, '#fff', 'center', 8); });
+    txt(x, '전설 → 신화 → 초월까지', W / 2, 1290, 48, '#ffd166', 'center', 10); },
+  card3(x) { const W = 1080, H = 1350; cover(x, IM.bg, W, H, 0.6);
+    txt(x, '영웅 7명 중 4명으로', W / 2, 150, 62, '#fff', 'center', 12); txt(x, '나만의 덱을 짜라', W / 2, 240, 70, '#ffd166', 'center', 14);
+    const hs = [['sword', '기사'], ['bow', '여우궁수'], ['magic', '대마법사'], ['ice', '얼음공주'], ['bard', '음유시인'], ['ninja', '닌자'], ['storm', '번개술사']];
+    hs.forEach(([k, n], i) => { const row = i < 4 ? 0 : 1, idx = row ? i - 4 : i, per = row ? 3 : 4, gap = 250, cx = W / 2 + (idx - (per - 1) / 2) * gap, cy = row ? 1010 : 640;
+      x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(cx, cy + 10, 95, 22, 0, 0, 7); x.fill(); sprite(x, IM[k], cx, cy + 10, 280, idx >= per / 2);
+      txt(x, n, cx, cy + 60, 40, '#fff', 'center', 8); });
+    txt(x, '서포터 · 암살자 · 연쇄 번개까지', W / 2, 1250, 46, '#cfe8ff', 'center', 9); },
+  card4(x) { const W = 1080, H = 1350; cover(x, IM.bg, W, H, 0.55);
+    txt(x, '10웨이브마다 보스!', W / 2, 150, 70, '#ff6b6b', 'center', 14); txt(x, '40초 안에 못 잡으면 끝', W / 2, 240, 56, '#fff', 'center', 11);
+    phone(x, IM.shot_late, W / 2 - 40, 800, 860); sprite(x, IM.boss, 880, 1310, 420); },
+  card5(x) { const W = 1080, H = 1350; cover(x, IM.bg, W, H, 0.5);
+    logo(x, W / 2, 330, 2.1);
+    sprite(x, IM.boss, W / 2, 900, 380); [['ice', 190, 1080, 300, 0], ['magic', 380, 1060, 330, 0], ['sword', 700, 1060, 330, 1], ['bow', 890, 1080, 300, 1]].forEach(([k, a, b, h, f]) => sprite(x, IM[k], a, b, h, f));
+    pill(x, '설치 없이 바로 무료 플레이', W / 2, 1170, 48);
+    txt(x, URL_TXT, W / 2, 1270, 40, '#ffd166', 'center', 8); },
+};
+window.make = async (name) => { const sz = name === 'og' ? [1200, 630] : [1080, 1350]; const c = document.getElementById('c'); c.width = sz[0]; c.height = sz[1]; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); MAKERS[name](x); return c.toDataURL('image/png'); };
+window.READY = load().then(() => true);
+</script></body></html>
