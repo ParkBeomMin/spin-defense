@@ -1,0 +1,27 @@
+# 비밀값: 절대 커밋 금지
+*.jks
+*.keystore
+keystore.properties
+keys/
+.env
+*.pem
+
+# 빌드 결과물·대용량
+out/
+*.apk
+*.aab
+*.mp4
+*.mov
+*.zip
+node_modules/
+app/www/
+app/android/app/build/
+app/android/build/
+app/android/.gradle/
+app/android/app/src/main/assets/public/
+app/android/local.properties
+*.log
+__pycache__/
+.DS_Store
+google-services.json
+app/android/**/build/
