@@ -1221,7 +1221,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.1.2';
+const GAME_VER = 'v3.1.3';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
@@ -4134,6 +4134,7 @@ function drawTutorial() {
   let tx, ty, label, box = null;
   if (tut === 0 && !S.spinning) { box = BTN.spin; tx = box.x + box.w / 2; ty = box.y + 4; label = L('눌러서 영웅 뽑기!', '押してヒーロー召喚！', 'Tap to summon heroes!'); }
   else if (tut === 1) {
+    if (S.banner) return; // v3.1.3: WAVE 배너가 떠 있는 동안은 합체 안내를 띄우지 않고, 배너가 사라진 뒤 보여준다 (매니저 지시 12/07, issue-hub #11)
     const pr = findPair(); if (!pr) return;
     const [ax, ay] = cellCenter(pr[0]), [bx, by] = cellCenter(pr[1]);
     const q = (T * 0.8) % 1, e = q < 0.7 ? q / 0.7 : 1;
