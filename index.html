@@ -332,6 +332,25 @@ const easeOutBack = p => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow
 
 // ===== 홈 화면 설치 (PWA) =====
 let installEvt = null;
+// v3.1.5 웹 → 앱 창구. Google Play 정식 출시를 확인한 뒤 live: true 로 바꾸면 '받기' 버튼이 켜진다 (그 전에는 '출시 준비 중' 안내만)
+const APP_STORE = { live: false, url: 'https://play.google.com/store/apps/details?id=io.github.parkbeommin.spindefense&referrer=utm_source%3Dweb%26utm_medium%3Dtitle_chip' };
+const EMBED = /[?&]embed=1/.test(location.search);
+const appChipShown = () => !APP && !PORTAL && !EMBED;
+function openAppCta() {
+  track('app_cta', { act: 'open', live: APP_STORE.live ? 1 : 0 });
+  const w = document.createElement('div'); w.id = 'codedlg'; w.style.cssText = 'position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;background:rgba(10,6,24,.72);font-family:' + FONT.replace(/"/g, "'");
+  const li = s => '<div style="display:flex;gap:6px;align-items:flex-start;margin:4px 0;text-align:left"><span style="color:#9be36d">✓</span><span>' + s + '</span></div>';
+  w.innerHTML = `<div style="width:min(300px,86vw);background:linear-gradient(#4a3888,#2c2058);border:3px solid #ffcf5a;border-radius:18px;padding:18px 16px 14px;text-align:center;color:#fff">
+    <div style="font-size:19px;color:#ffd166;margin-bottom:8px">${L('스핀 디펜스 Android 앱', 'スピンディフェンス Androidアプリ', 'Spin Defense for Android')}</div>
+    <div style="font-size:13px;line-height:1.45;margin-bottom:10px">${li(L('홈 화면 아이콘으로 바로 실행', 'ホーム画面のアイコンからすぐ起動', 'Launch straight from your home screen'))}${li(L('광고가 준비되면 기다림 없이 부활·무료 소환', '広告の準備ができれば待たずに復活・無料召喚', 'Revive or summon right away when an ad is ready'))}${li(L('새 버전이 나오면 앱에서 바로 업데이트', '新バージョンはアプリ内ですぐ更新', 'Update in-app when a new version is out'))}</div>
+    <div style="font-size:12px;opacity:.85;margin-bottom:12px">${APP_STORE.live ? L('Google Play에서 무료로 받을 수 있어요', 'Google Playで無料でダウンロードできます', 'Free on Google Play') : L('Google Play 출시 준비 중이에요. 출시되면 여기서 바로 받을 수 있어요', 'Google Playで公開準備中です。公開されたらここから入手できます', 'Coming soon to Google Play. You can get it here once it launches')}</div>
+    <div style="display:flex;gap:8px"><button id="appno" style="flex:1;font:15px inherit;font-family:inherit;padding:11px;border-radius:12px;border:0;background:#5a5a6a;color:#fff">${L('닫기', '閉じる', 'Close')}</button>${!APP_STORE.live && installEvt ? '<button id="apppwa" style="flex:1.5;font:14px inherit;font-family:inherit;padding:11px;border-radius:12px;border:0;background:#1f9d6b;color:#fff">' + L('지금은 홈 화면에 추가', 'ホーム画面に追加', 'Add to home screen') + '</button>' : ''}${APP_STORE.live ? '<button id="appgo" style="flex:1.5;font:15px inherit;font-family:inherit;padding:11px;border-radius:12px;border:0;background:#1f9d6b;color:#fff">' + L('Google Play에서 받기', 'Google Playで入手', 'Get it on Google Play') + '</button>' : ''}</div></div>`;
+  document.body.appendChild(w);
+  w.querySelector('#appno').onclick = () => { w.remove(); sfx('click'); };
+  w.addEventListener('pointerdown', e => { if (e.target === w) w.remove(); });
+  const pw = w.querySelector('#apppwa'); if (pw) pw.onclick = () => { w.remove(); sfx('click'); activate('install'); };
+  const go = w.querySelector('#appgo'); if (go) go.onclick = () => { track('app_cta', { act: 'store', live: 1 }); w.remove(); sfx('click'); window.open(APP_STORE.url, '_blank', 'noopener'); };
+}
 if (!PORTAL && !APP && 'serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!APP) installEvt = e; });
 window.addEventListener('appinstalled', () => { installEvt = null; track('pwa_installed'); });
@@ -1222,7 +1241,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.1.4';
+const GAME_VER = 'v3.1.5';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
@@ -4250,7 +4269,8 @@ function drawTitle() {
   if (NOTICES.length) { button(BTN.notice, '#6b5bb8', true, (cx, cy) => { drawMegaphone(cx + 1, cy - 6); text(L('공지', 'お知らせ', 'News'), cx, cy + 17, L(11, 9, 10), '#fff', 'center', 2.5); }, 'notice'); if (noticeUnseen()) redDot(BTN.notice.x + BTN.notice.w - 4, BTN.notice.y + 4); }
   // 오른쪽 위: 소리
   button(BTN.tmute, '#4a3f7a', true, (cx, cy) => drawGear(cx, cy), 'tmute');
-  if (installEvt) button(BTN.install, '#1f9d6b', true, (cx, cy) => text(L('📲 앱으로 설치', '📲 アプリに追加', '📲 Install app'), cx, cy, L(12, 10, 11), '#fff', 'center', 2.5), 'install');
+  if (installEvt && !appChipShown()) button(BTN.install, '#1f9d6b', true, (cx, cy) => text(L('📲 앱으로 설치', '📲 アプリに追加', '📲 Install app'), cx, cy, L(12, 10, 11), '#fff', 'center', 2.5), 'install');
+  else if (appChipShown()) button(BTN.install, APP_STORE.live ? '#1f9d6b' : '#3d4f7a', true, (cx, cy) => { const t = APP_STORE.live ? L('Android 앱 받기', 'Androidアプリ', 'Get Android app') : L('Android 앱 (준비 중)', 'Androidアプリ(準備中)', 'Android app (soon)'); text(t, cx, cy, fitSize(t, L(11, 10, 10), BTN.install.w - 8), '#fff', 'center', 2.5); }, 'appcta');
   // 오른쪽 위 두 번째: 오늘의 도전
   button(BTN.modes, '#3d6fd1', true, (cx, cy) => { sprite('boss', cx, cy + 9, 30); text(L('모드', 'モード', 'Modes'), cx, cy + 17, L(11, 9, 10), '#fff', 'center', 2.5); }, 'modes');
   button(BTN.chal, '#d9542b', true, (cx, cy) => { drawFlame(cx, cy - 6, 0.95); text(L('도전', 'チャレンジ', 'Challenge'), cx, cy + 17, L(11, 8, 9), '#fff', 'center', 2.5); }, 'chal');
@@ -4700,6 +4720,7 @@ function pos(e) {
 function hitKey(x, y) {
   if (screen === 'title' && noticeOpen) return 'nclose';
   if (screen === 'title' && chalOpen) return inRect(x, y, BTN.cgo) ? 'cgo' : inRect(x, y, BTN.cback) ? 'cback' : null;
+  if (screen === 'title' && appChipShown() && inRect(x, y, BTN.install)) return 'appcta';
   if (screen === 'title' && installEvt && inRect(x, y, BTN.install)) return 'install';
   if (screen === 'title') return inRect(x, y, BTN.chal) ? 'chal' : inRect(x, y, BTN.notice) && NOTICES.length ? 'notice' : inRect(x, y, BTN.start) ? 'start' : inRect(x, y, BTN.shop) ? 'shop' : inRect(x, y, BTN.reward) ? 'reward' : (!PORTAL && inRect(x, y, BTN.rank)) ? 'rank' : inRect(x, y, BTN.tmute) ? 'tmute' : inRect(x, y, BTN.modes) ? 'modes' : null;
   if (screen === 'rank') { for (let i = 0; i < 3; i++) if (inRect(x, y, rtabRect(i))) return 'rt_' + RTABS[i]; if ((RANK.tab === 'main' || RANK.tab === 'deck') && inRect(x, y, RDECK_BTN)) return RANK.tab === 'deck' ? 'rt_main' : 'rt_deck'; }
@@ -4751,6 +4772,7 @@ function activate(key) {
     case 'modes': sfx('click'); openModes(); break;
     case 'rt_main': case 'rt_deck': case 'rt_boss': case 'rt_exp': RANK.tab = key.slice(3); loadRank(); sfx('click'); break;
     case 'chal': chalOpen = true; sfx('click'); break;
+    case 'appcta': sfx('click'); openAppCta(); break;
     case 'install': if (installEvt) { const ev = installEvt; ev.prompt(); ev.userChoice.then(r => { track('pwa_prompt', { outcome: r && r.outcome }); if (r && r.outcome === 'accepted') installEvt = null; }).catch(() => {}); } sfx('click'); break;
     case 'cback': chalOpen = false; sfx('click'); break;
     case 'cgo': { chalOpen = false; const C = todayChallenge(); track('challenge_start', { mod: C.mod.id, deck: C.deck.join(','), done: chalDone() ? 1 : 0 }); newGame(C); screen = 'play'; sfx('click'); banner(L('오늘의 도전', '今日のチャレンジ', 'Daily Challenge'), C.mod.desc, '#ff8a5c', 2.2); break; }
