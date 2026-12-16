@@ -85,12 +85,16 @@ function adConfig(o) { window.adsbygoogle.push(o); }
 const GA = { id: 'G-RGKGFFP9N5', on: (ADS.prod || APP) && !/[?&](rec|noga)=1/.test(location.search) };
 window.dataLayer = window.dataLayer || [];
 function gtag() { window.dataLayer.push(arguments); }
+// 앱 셸(Capacitor) 안에서 도는지: GA4 사용자 속성·이벤트 매개변수 app_shell = android | web (v3.1.6)
+const APP_SHELL = (() => { try { const C = window.Capacitor; if (C && C.isNativePlatform && C.isNativePlatform()) return (C.getPlatform && C.getPlatform()) || 'android'; } catch (e) {} return APP ? 'android' : 'web'; })();
 if (GA.on) {
   const gs = document.createElement('script'); gs.async = true; gs.src = `https://www.googletagmanager.com/gtag/js?id=${GA.id}`; document.head.appendChild(gs);
-  gtag('js', new Date()); gtag('config', GA.id, { allow_google_signals: false, allow_ad_personalization_signals: false });
-  if (APP) gtag('set', 'user_properties', { app_platform: 'android' });
+  gtag('js', new Date());
+  gtag('set', 'user_properties', APP ? { app_platform: 'android', app_shell: APP_SHELL } : { app_shell: APP_SHELL });
+  gtag('set', { app_shell: APP_SHELL });
+  gtag('config', GA.id, { allow_google_signals: false, allow_ad_personalization_signals: false, app_shell: APP_SHELL });
 }
-function track(name, params = {}) { if (GA.on) try { gtag('event', name, params); } catch (e) {} }
+function track(name, params = {}) { if (GA.on) try { gtag('event', name, Object.assign({ app_shell: APP_SHELL }, params)); } catch (e) {} }
 if (ADS.enabled) {
   const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
   sc.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS.client}`;
@@ -1241,7 +1245,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.1.5';
+const GAME_VER = 'v3.1.6';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
