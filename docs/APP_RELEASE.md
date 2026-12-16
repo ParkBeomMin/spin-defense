@@ -244,3 +244,9 @@
 - 부 마지막 보스 무한 보너스 배너 수정(처치 시점 웨이브 kw).
 - QA: 보스 100종 ko/ja/en 오류 0, 경계(500·600~900·1000·1010) 흐름, 원정 850 저장, 래퍼 중복 없음.
 - 웹 배포(에셋 100장 선반영 후 notices·index). 앱 versionCode 31: release 52,376,293 B. Play 3.0.3 게시 후 3.1.0 제출.
+
+## v3.1.6 (2026-12-16) - 앱/웹 구분 계측 app_shell (베르 승인, 앱 반영 상시 승인)
+- 웹 v3.1.6: Capacitor 앱 셸 감지(`Capacitor.isNativePlatform()` → `getPlatform()`, 없으면 `SD_APP` 표시) → GA4 사용자 속성·전역 매개변수·config·모든 track 이벤트에 `app_shell`(android/web). 기존 `app_platform` 사용자 속성 유지. 화면·저장·광고 변경 없음.
+- Play 확인: Alpha 최신 게시 33 (3.1.4), 검토 중 없음. 레포 build.gradle은 31에 멈춰 있었음(32·33 커밋 누락) → 34로 맞춤.
+- NAS 빌드(workspace/tools/android/build-app.sh spin): release AAB 52,381,595 B, jar verified, 업로드 키 SHA-256 64:B0:EA…E7:ED, AAB 안 index.html에 GAME_VER v3.1.6·SD_APP·APP_SHELL 확인. 빌드 뒤 키 삭제 확인.
+- Alpha 새 버전 '34 (3.1.6)' 업로드·저장, 출시 노트 ko/en/ja. 경고 2개(기존과 같은 종류). 검토 제출은 Comet 탭을 앞으로 띄워야 해서 회장님 허락 대기.
