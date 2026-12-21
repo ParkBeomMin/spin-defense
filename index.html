@@ -323,6 +323,7 @@ const BTN = {
   back:  { x: 105, y: 590, w: 150, h: 40 },
   retry: { x: 56,  y: 448, w: 248, h: 62 },
   resume:{ x: 95,  y: 300, w: 170, h: 58 },
+  xgift: { x: 12,  y: 226, w: 58,  h: 58 },  // v3.1.7 크리스마스 선물 상자(기간 중 타이틀에만)
 };
 if (PORTAL) BTN.home.x = (360 - BTN.home.w) / 2;
 const UPG = [];
@@ -1038,8 +1039,10 @@ function drawSkillLow() {
       const fast = S.iceFx.t < 1.2; for (const f of S.flakes) { if (fast && f.r > 2.4) { ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - 16, f.y - 10); ctx.stroke(); } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore(); }
   }
-  if (S.snowT > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, S.snowT) * 0.8; ctx.fillStyle = '#eaf8ff'; for (let k = 0; k < 40; k++) { const x = (k * 97.3 + T * 20) % 340 + 10, y = (k * 53.1 + T * (60 + (k % 5) * 12)) % 300 + 80; ctx.beginPath(); ctx.arc(x, y, 1.5 + (k % 3), 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
+  if (S.snowT > 0) snowFx(Math.min(1, S.snowT) * 0.8, 80, 300, 40);
 }
+// 눈 내리는 연출: 얼음 스킬(S.snowT)과 크리스마스 이벤트가 같이 쓴다
+function snowFx(a, y0, h, n) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#eaf8ff'; for (let k = 0; k < n; k++) { const x = (k * 97.3 + T * 20) % 340 + 10, y = (k * 53.1 + T * (60 + (k % 5) * 12)) % h + y0; ctx.beginPath(); ctx.arc(x, y, 1.5 + (k % 3), 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
 
 
 // ===== 매일: 출석 보상 + 오늘의 미션 3개 =====
@@ -1245,7 +1248,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.1.6';
+const GAME_VER = 'v3.1.7';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
@@ -1473,20 +1476,49 @@ function openModes() {
     if (m === 'boss') banner(MODE_NAME.boss, L('첫 보스까지 3초! 영웅을 소환하세요', '最初のボスまで3秒！召喚しよう', 'First boss in 3s! Summon heroes'), '#ff8a8a', 2.2);
   });
 }
+// ===== 크리스마스 선물 이벤트 (v3.1.7): 12/24~12/31 한국 시간, 하루 한 번 선물 상자(보석 20, 12/25만 50) + 기간 중 눈 =====
+// 저장은 새 키 sd_xmas 하나({ days: ['YYYY-MM-DD', ...] }). 키가 없거나 깨져 있으면 빈 기록으로 본다
+const XMAS = { from: '2026-12-24', until: '2026-12-31', gems: 20, bigDay: '2026-12-25', bigGems: 50 };
+// 테스트 사본(운영 주소도 앱도 아닐 때)에서만 ?day=YYYYMMDD 로 날짜를 흉내 낸다
+const DAY_FAKE = (() => { if (ADS.prod || APP) return null; try { const q = new URLSearchParams(location.search).get('day'); return q && /^\d{8}$/.test(q) ? `${q.slice(0, 4)}-${q.slice(4, 6)}-${q.slice(6)}` : null; } catch (e) { return null; } })();
+const kstDayKey = () => DAY_FAKE || new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+let xmasOnC = false, xmasOnT = -9;
+const xmasOn = () => { if (T - xmasOnT > 1 || T < xmasOnT) { const t = kstDayKey(); xmasOnC = t >= XMAS.from && t <= XMAS.until; xmasOnT = T; } return xmasOnC; };
+const xmasGems = () => kstDayKey() === XMAS.bigDay ? XMAS.bigGems : XMAS.gems;
+function xmasState() { try { const v = JSON.parse(localStorage.getItem('sd_xmas')); if (v && Array.isArray(v.days)) return v; } catch (e) {} return { days: [] }; }
+const xmasCanClaim = () => xmasOn() && !xmasState().days.includes(kstDayKey());
+let xmasToast = null;
+function claimXmas() {
+  if (!xmasCanClaim()) { xmasToast = { txt: L('오늘 선물은 이미 받았어요', '今日のプレゼントは受け取り済みです', "You already opened today's gift"), t: 2 }; sfx('click'); return false; }
+  const st = xmasState(), t = kstDayKey(), g = xmasGems(); st.days.push(t);
+  try { localStorage.setItem('sd_xmas', JSON.stringify(st)); } catch (e) {}
+  M.gems += g; saveMeta(); gemPop = { amt: g, t: 1.6 }; sfx('jackpot'); buzz([20, 30, 40]);
+  xmasToast = { txt: L('메리 크리스마스! 선물 상자를 열었어요', 'メリークリスマス！プレゼントを開けました', 'Merry Christmas! You opened a gift'), t: 2.4 };
+  track('xmas_gift', { day: t, gems: g, n: st.days.length });
+  return true;
+}
+function drawGiftBox(cx, cy, s) {
+  ctx.save(); ctx.translate(cx, cy); const k = s / 30;
+  ctx.fillStyle = '#2fb36a'; rr(-13 * k, -6 * k, 26 * k, 20 * k, 3 * k); ctx.fill();
+  ctx.fillStyle = '#48d084'; rr(-15 * k, -12 * k, 30 * k, 8 * k, 3 * k); ctx.fill();
+  ctx.fillStyle = '#ffd166'; ctx.fillRect(-3 * k, -12 * k, 6 * k, 26 * k);
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.ellipse(-6 * k, -15 * k, 6 * k, 3.5 * k, -0.5, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(6 * k, -15 * k, 6 * k, 3.5 * k, 0.5, 0, 7); ctx.stroke();
+  ctx.restore();
+}
 // ===== 이벤트 코드: assets/codes.json 에 코드의 해시·기간·보상을 적어두고, 기기마다 코드당 한 번 받기 =====
-// codes.json 항목: { id, h: sha256('sd:' + 대문자 코드), from: 'YYYY-MM-DD', until: 'YYYY-MM-DD'(그날까지 포함), gems, ch(채널) }
+// codes.json 항목: { id, h: sha256('sd:' + 대문자 코드), from: 'YYYY-MM-DD', until: 'YYYY-MM-DD'(그날까지 포함), gems, ch(채널) }. 날짜는 한국 시간(v3.1.7부터)
 let CODES = [];
 fetch(LIVE + 'assets/codes.json?t=' + Date.now()).catch(() => fetch('assets/codes.json')).then(r => r.json()).then(c => { CODES = Array.isArray(c) ? c : []; }).catch(() => {});
 const usedCodes = () => { try { return JSON.parse(localStorage.getItem('sd_codes')) || []; } catch (e) { return []; } };
 // 지금 받을 수 있는 코드가 있는지(빨간 점용): 기간 안 + 아직 안 씀
-const activeCodeCount = () => { const t = dayKey(), u = usedCodes(); return CODES.filter(c => c.from <= t && t <= c.until && !u.includes(c.id) && c.dot).length; };
+const activeCodeCount = () => { const t = kstDayKey(), u = usedCodes(); return CODES.filter(c => c.from <= t && t <= c.until && !u.includes(c.id) && c.dot).length; };
 async function sha256hex(str) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const md = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
 async function redeemCode(raw) {
   const code = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!code) return { ok: false, msg: L('코드를 입력해 주세요', 'コードを入力してね', 'Please enter a code') };
   let h = ''; try { h = await sha256hex('sd:' + code); } catch (e) { return { ok: false, msg: L('이 브라우저에서는 코드를 쓸 수 없어요', 'このブラウザではコードが使えません', 'Codes are not supported in this browser') }; }
-  const c = CODES.find(q => q.h === h), t = dayKey();
+  const c = CODES.find(q => q.h === h), t = kstDayKey();
   if (!c) { track('code_fail', { reason: 'invalid' }); return { ok: false, msg: L('없는 코드예요', '存在しないコードです', 'Invalid code') }; }
   if (usedCodes().includes(c.id)) { track('code_fail', { reason: 'used', id: c.id }); return { ok: false, msg: L('이미 받은 코드예요', '受け取り済みのコードです', 'Already redeemed') }; }
   if (t < c.from) { track('code_fail', { reason: 'early', id: c.id }); return { ok: false, msg: L(`${md(c.from)}부터 쓸 수 있는 코드예요`, `${md(c.from)}から使えるコードです`, `Available from ${md(c.from)}`) }; }
@@ -1730,7 +1762,7 @@ function clearRun() { localStorage.removeItem(RUN_KEY); runCache = null; }
 let runCache = null, runCacheT = 0;
 const loadRunCached = () => { if (T - runCacheT > 1 || T < runCacheT) { runCache = loadRun(); runCacheT = T; } return runCache; };
 function resumeRun(r) {
-  const deck = M.deck.slice(); M.deck = r.deck.slice(); newGame(null, r.mode || 'normal'); M.deck = deck;
+  const deck = M.deck.slice(); M.deck = r.deck.slice(); newGame(null, r.mode || 'normal', true); M.deck = deck; // run_start는 아래에서 한 번만
   Object.assign(S, { best0: r.best0 ?? store.best, gold: r.gold, goldShown: r.gold, kills: r.kills || 0, time: r.time || 0, spins: r.spins || 0, bossKills: r.bossKills || 0, revived: !!r.revived, gemsGiven: r.gemsGiven || 0, freeCharges: r.freeCharges ?? 1, bonusSpins: r.bonusSpins || 0, freeT: r.freeT ?? freeRecharge(), adSpins: r.adSpins ?? MAX_AD_SPINS, speed: r.speed || 1, first: false, endless: r.endless || 0, cleared: !!r.cleared });
   for (const k in r.lv) S.lv[k] = r.lv[k];
   r.units.forEach((u, i) => { S.units[i] = u ? { type: u[0], grade: u[1], cd: Math.random() * 0.4, anim: 0, born: 0.3 } : null; });
@@ -1758,7 +1790,7 @@ function openResumeDialog(r) {
 let RUN_ENTRY = 'new';
 const gmOf = () => !S ? 'normal' : S.chal ? 'daily' : (S.mode || 'normal');
 function runStart(entry) { RUN_ENTRY = 'new'; setTimeout(() => { if (!S) return; const en = S.first ? 'first' : entry; track('run_start', { gm: gmOf(), entry: en, wave: S.wave || 0, app: APP ? 1 : 0, lang: LANG }); }, 0); }
-function newGame(chal = null, mode = 'normal') {
+function newGame(chal = null, mode = 'normal', quiet = false) {
   if (chal) mode = 'normal';
   const wk = mode === 'weekly' ? weeklyDeck() : null; NOMETA = mode === 'weekly';
   TYPE_KEYS = (chal ? chal.deck : wk ? wk.deck : M.deck).slice(); needAnims(TYPE_KEYS); SYMS = [...TYPE_KEYS, 'star']; buildUPG();
@@ -1776,9 +1808,10 @@ function newGame(chal = null, mode = 'normal') {
   if (mode === 'boss') { S.gold = S.goldShown = RUSH.gold0 + 25 * metaLv('gold'); LATE_IMGS.forEach(ensureImg); loadBg(THEMES[themeIdx(10)].bg); }
   if (S.cm.star) S.B.star *= S.cm.star;
   selected = -1; drag = null; paused = false;
-  runStart(RUN_ENTRY);
+  if (!quiet) runStart(RUN_ENTRY);
 }
-newGame();
+// 로드 때 첫 화면 뒤에 깔 판만 준비한다. 실제 판 시작이 아니라 run_start는 남기지 않는다(issue-hub #23, v3.1.7)
+newGame(null, 'normal', true);
 
 function flash(txt, col = '#fff', t = 2.2) { S.msg = txt; S.msgCol = col; S.msgT = t; }
 function banner(text, sub, col = '#fff', t = 1.6) { S.banner = { text, sub, col, t, max: t }; }
@@ -4218,6 +4251,7 @@ function drawTitle() {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const p of TITLE.sparks) { const y = ((p.y0 - T * p.sp) % 700 + 700) % 700 - 30, a = 0.35 + 0.35 * Math.sin(T * 3 + p.ph); ctx.globalAlpha = a; ctx.fillStyle = '#fff2b0'; ctx.beginPath(); ctx.arc(p.x + Math.sin(T + p.ph) * 6, y, p.r, 0, 7); ctx.fill(); }
   ctx.restore();
+  if (xmasOn()) snowFx(0.95, -20, 680, 70);
   // 보스: 숨쉬다가 가끔 포효
   ctx.save();
   if (TITLE.roarT > 0 && ANIM.boss) {
@@ -4271,6 +4305,12 @@ function drawTitle() {
   if (!PORTAL) button(BTN.rank, '#b07a1a', true, (cx, cy) => { icon('star', cx, cy - 5, 28); text(L('랭킹', 'ランク', 'Rank'), cx, cy + 17, 11, '#fff', 'center', 2.5); }, 'rank');
   // 왼쪽 위 두 번째: 공지사항
   if (NOTICES.length) { button(BTN.notice, '#6b5bb8', true, (cx, cy) => { drawMegaphone(cx + 1, cy - 6); text(L('공지', 'お知らせ', 'News'), cx, cy + 17, L(11, 9, 10), '#fff', 'center', 2.5); }, 'notice'); if (noticeUnseen()) redDot(BTN.notice.x + BTN.notice.w - 4, BTN.notice.y + 4); }
+  // 크리스마스 선물 상자 (12/24~12/31)
+  if (xmasOn()) { const xb = BTN.xgift, can = xmasCanClaim();
+    ctx.save(); if (can) { ctx.translate(xb.x + xb.w / 2, xb.y + xb.h / 2); ctx.rotate(Math.sin(T * 8) * 0.08 * (Math.sin(T * 1.5) > 0.4 ? 1 : 0)); ctx.translate(-(xb.x + xb.w / 2), -(xb.y + xb.h / 2)); }
+    button(xb, can ? '#c8332e' : '#5a5a6a', true, (cx, cy) => { drawGiftBox(cx, cy - 5, 24); text(can ? L('선물', 'プレゼント', 'Gift') : L('받음', '受取済', 'Opened'), cx, cy + 19, L(11, 9, 10), '#fff', 'center', 2.5); }, 'xgift');
+    ctx.restore();
+    if (can) { redDot(xb.x + xb.w - 4, xb.y + 4); if (xmasGems() > XMAS.gems) { rr(xb.x - 2, xb.y + xb.h + 2, xb.w + 4, 18, 9); ctx.fillStyle = '#ffd166'; ctx.fill(); text(L('오늘 50개', '今日は50個', '50 today'), xb.x + xb.w / 2, xb.y + xb.h + 11, 10, '#6a1a1a', 'center', 0); } } }
   // 오른쪽 위: 소리
   button(BTN.tmute, '#4a3f7a', true, (cx, cy) => drawGear(cx, cy), 'tmute');
   if (installEvt && !appChipShown()) button(BTN.install, '#1f9d6b', true, (cx, cy) => text(L('📲 앱으로 설치', '📲 アプリに追加', '📲 Install app'), cx, cy, L(12, 10, 11), '#fff', 'center', 2.5), 'install');
@@ -4285,6 +4325,7 @@ function drawTitle() {
   // 아래 정보
   if (store.best) { icon('chest', W / 2 - 62, 600, 22); text(L(`최고 기록  WAVE ${store.best}`, `最高記録  WAVE ${store.best}`, `Best  WAVE ${store.best}`), W / 2 + 10, 600, 14, '#ffd166', 'center', 3.5); }
   { const bt = betaState(); if (bt) text(L(`${GAME_VER} · β 베타 테스터 ${Math.min(bt.days.length, BETA_GOAL)}/${BETA_GOAL}일`, `${GAME_VER} · β ベータテスター ${Math.min(bt.days.length, BETA_GOAL)}/${BETA_GOAL}日`, `${GAME_VER} · β Beta Tester ${Math.min(bt.days.length, BETA_GOAL)}/${BETA_GOAL}`), W / 2, 628, 10, bt.days.length >= BETA_GOAL ? '#ffd166' : '#9be36d'); else text(L(`${GAME_VER} 베타`, `${GAME_VER} ベータ`, `${GAME_VER} beta`), W / 2, 628, 10, 'rgba(255,255,255,.4)'); }
+  if (xmasToast) { xmasToast.t -= 1 / 60; if (xmasToast.t <= 0) xmasToast = null; else { ctx.save(); ctx.globalAlpha = Math.min(1, xmasToast.t / 0.3); const tw = 300; rr(W / 2 - tw / 2, 360, tw, 32, 16); ctx.fillStyle = 'rgba(20,10,45,.85)'; ctx.fill(); text(xmasToast.txt, W / 2, 376, fitSize(xmasToast.txt, 14, tw - 16), '#fff', 'center', 2.5); ctx.restore(); } }
   drawGemPop();
 }
 function drawGemPop() {
@@ -4683,6 +4724,7 @@ function draw() {
   ctx.save(); ctx.translate(OX, EX); drawUpgrades(); drawSlot(); ctx.restore();
   ctx.save(); ctx.translate(OX, 0); drawHUD(); ctx.restore();
   if (screen === 'play' || screen === 'over') { ctx.save(); ctx.translate(OX + shx, FY + shy); drawSkillFx(true); ctx.restore(); }
+  if (screen === 'play' && xmasOn()) { ctx.save(); ctx.translate(OX + shx, FY + shy); snowFx(0.6, -40, 440, 36); ctx.restore(); }
   ctx.save(); ctx.translate(OX + shx, FY + shy); for (const e of S.enemies) if (bossOnTop(e)) drawEnemy(e); ctx.restore();
   if (S.flash) { ctx.save(); ctx.globalAlpha = Math.min(1, S.flash.a); ctx.fillStyle = S.flash.col; ctx.fillRect(-20, -20, VW + 40, VH + 40); ctx.restore(); }
   ctx.save(); ctx.translate(OX, 0); drawBanner(); ctx.restore();
@@ -4726,6 +4768,7 @@ function hitKey(x, y) {
   if (screen === 'title' && chalOpen) return inRect(x, y, BTN.cgo) ? 'cgo' : inRect(x, y, BTN.cback) ? 'cback' : null;
   if (screen === 'title' && appChipShown() && inRect(x, y, BTN.install)) return 'appcta';
   if (screen === 'title' && installEvt && inRect(x, y, BTN.install)) return 'install';
+  if (screen === 'title' && xmasOn() && inRect(x, y, BTN.xgift)) return 'xgift';
   if (screen === 'title') return inRect(x, y, BTN.chal) ? 'chal' : inRect(x, y, BTN.notice) && NOTICES.length ? 'notice' : inRect(x, y, BTN.start) ? 'start' : inRect(x, y, BTN.shop) ? 'shop' : inRect(x, y, BTN.reward) ? 'reward' : (!PORTAL && inRect(x, y, BTN.rank)) ? 'rank' : inRect(x, y, BTN.tmute) ? 'tmute' : inRect(x, y, BTN.modes) ? 'modes' : null;
   if (screen === 'rank') { for (let i = 0; i < 3; i++) if (inRect(x, y, rtabRect(i))) return 'rt_' + RTABS[i]; if ((RANK.tab === 'main' || RANK.tab === 'deck') && inRect(x, y, RDECK_BTN)) return RANK.tab === 'deck' ? 'rt_main' : 'rt_deck'; }
   if (screen === 'rank') return inRect(x, y, { x: 110, y: 590, w: 140, h: 36 }) ? 'rback' : null;
@@ -4768,6 +4811,7 @@ function activate(key) {
     case 'tmute': sfx('click'); openSettings(); break;
     case 'notice': noticeOpen = true; sfx('click'); track('notice_open', { id: NOTICES[0] && NOTICES[0].id }); break;
     case 'nclose': closeNotice(); sfx('click'); break;
+    case 'xgift': claimXmas(); break;
     case 'achb': screen = 'ach'; achScroll = 0; sfx('click'); break;
     case 'codeb': sfx('click'); openCodeDialog(); break;
     case 'rank': screen = 'rank'; loadRank(); sfx('click'); track('rank_open', {}); break;

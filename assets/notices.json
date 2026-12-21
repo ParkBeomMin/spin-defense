@@ -1,5 +1,34 @@
 [
   {
+    "id": "2026-12-24-xmas",
+    "date": "2026.12.24",
+    "title": {
+      "ko": "크리스마스 선물 이벤트 (12/24~12/31)",
+      "ja": "クリスマスプレゼントイベント（12/24〜12/31）",
+      "en": "Christmas Gift Event (12/24-12/31)"
+    },
+    "body": {
+      "ko": [
+        "기간 중 첫 화면의 선물 상자를 하루 한 번 열 수 있어요. 보석 20개, 12월 25일에는 50개예요",
+        "이벤트 기간에는 눈이 내려요",
+        "공식 Threads에서 성탄 이벤트 코드를 나눠 드려요. 보상 화면의 코드 버튼에서 넣으면 보석 100개예요(12/31까지)",
+        "날짜는 한국 시간 기준이에요"
+      ],
+      "ja": [
+        "期間中、タイトル画面のプレゼントを1日1回開けられます。ジェム20個、12月25日は50個です",
+        "イベント期間中は雪が降ります",
+        "公式Threadsでクリスマスのイベントコードを配布します。報酬画面のコードボタンから入力するとジェム100個です（12/31まで）",
+        "日付は日本時間（韓国時間と同じ）が基準です"
+      ],
+      "en": [
+        "Open the gift box on the title screen once a day during the event: 20 gems, or 50 gems on December 25",
+        "Snow falls during the event",
+        "A Christmas event code is shared on our official Threads. Enter it with the Code button on the Rewards screen for 100 gems (until 12/31)",
+        "Dates follow Korea time (UTC+9)"
+      ]
+    }
+  },
+  {
     "id": "2026-11-29-v3.1.0",
     "date": "2026.11.29",
     "title": {
