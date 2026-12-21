@@ -250,3 +250,8 @@
 - Play 확인: Alpha 최신 게시 33 (3.1.4), 검토 중 없음. 레포 build.gradle은 31에 멈춰 있었음(32·33 커밋 누락) → 34로 맞춤.
 - NAS 빌드(workspace/tools/android/build-app.sh spin): release AAB 52,381,595 B, jar verified, 업로드 키 SHA-256 64:B0:EA…E7:ED, AAB 안 index.html에 GAME_VER v3.1.6·SD_APP·APP_SHELL 확인. 빌드 뒤 키 삭제 확인.
 - Alpha 새 버전 '34 (3.1.6)' 업로드·저장, 출시 노트 ko/en/ja. 경고 2개(기존과 같은 종류). 검토 제출은 Comet 탭을 앞으로 띄워야 해서 회장님 허락 대기.
+
+## v3.1.7 (2026-12-21) - 크리스마스 선물 이벤트 + #23 (회장님 OK)
+- 웹 커밋 262e1b0 push, 라이브 GAME_VER v3.1.7 확인.
+- Play 확인: Alpha 최신 게시 34 (3.1.6), 검토 중 없음 → versionCode 35 / 3.1.7.
+- NAS 빌드(build-app.sh spin, 작업트리 = 262e1b0 + 버전만): release AAB 52,384,034 B, jar verified, 업로드 키 SHA-256 64:B0:EA…E7:ED, AAB 안 GAME_VER v3.1.7·SD_APP·xmas-1224 확인. 빌드 뒤 키 삭제 확인.
