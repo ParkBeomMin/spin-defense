@@ -253,5 +253,5 @@
 
 ## v3.1.7 (2026-12-21) - 크리스마스 선물 이벤트 + #23 (회장님 OK)
 - 웹 커밋 262e1b0 push, 라이브 GAME_VER v3.1.7 확인.
-- Play 확인: Alpha 최신 게시 34 (3.1.6), 검토 중 없음 → versionCode 35 / 3.1.7.
+- Play 확인: Alpha 최신 게시 33 (3.1.4, 12/9 22:06 게시), 검토 중 없음 → versionCode 35 / 3.1.7. (12/23 콘솔로 정정: 34 (3.1.6)는 게시되지 않고 35로 대체됨. 35는 저장만 됨, 검토 미제출.)
 - NAS 빌드(build-app.sh spin, 작업트리 = 262e1b0 + 버전만): release AAB 52,384,034 B, jar verified, 업로드 키 SHA-256 64:B0:EA…E7:ED, AAB 안 GAME_VER v3.1.7·SD_APP·xmas-1224 확인. 빌드 뒤 키 삭제 확인.
