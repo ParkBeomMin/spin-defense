@@ -307,6 +307,8 @@ const BTN = {
   reward:{ x: 12,  y: 14,  w: 58,  h: 58 },
   notice:{ x: 12,  y: 80,  w: 58,  h: 58 },
   nclose:{ x: 105, y: 506, w: 150, h: 44 },
+  nlink: { x: 36,  y: 506, w: 176, h: 44 },  // 공지에 링크가 있을 때: 왼쪽 링크, 오른쪽 확인
+  nclose2:{ x: 222, y: 506, w: 102, h: 44 },
   tmute: { x: 296, y: 18,  w: 50,  h: 50 },
   chal:  { x: 290, y: 80,  w: 58,  h: 58 },
   achb:  { x: 276, y: 22,  w: 74,  h: 40 },
@@ -365,8 +367,11 @@ let NOTICES = [], noticeOpen = false, noticeAuto = false;
 // 자동으로 뜨는 창(공지, 베타 보상, 초대·랭킹 보상)은 한 번에 하나만. 다른 창이 떠 있거나 판을 하는 중이면 기다렸다가 띄운다
 const popupBusy = () => !!document.getElementById('codedlg') || noticeOpen || (typeof chalOpen !== 'undefined' && chalOpen) || screen === 'loading' || (screen === 'play' && !paused);
 fetch(LIVE + 'assets/notices.json?t=' + Date.now()).catch(() => fetch('assets/notices.json')).then(r => r.json()).then(n => { NOTICES = Array.isArray(n) ? n : []; }).catch(() => {});
-const noticeUnseen = () => NOTICES.length && localStorage.getItem('sd_notice_seen') !== NOTICES[0].id;
-function closeNotice() { noticeOpen = false; if (NOTICES.length) localStorage.setItem('sd_notice_seen', NOTICES[0].id); }
+// 선택 항목(없으면 예전처럼 모두에게 계속 보임): lang ["ko"] 보일 언어, until "2026-12-31T23:59:59+09:00" 종료 시각, link { url, label{ko,ja,en} } 아래쪽 링크 버튼
+const noticeList = () => NOTICES.filter(n => (!n.lang || n.lang.includes(LANG)) && (!n.until || Date.now() <= Date.parse(n.until)));
+const noticeLink = () => { const n = noticeList().slice(0, 3).find(q => q.link && /^https:\/\//.test(q.link.url)); return n ? n.link : null; };
+const noticeUnseen = () => { const n = noticeList()[0]; return !!n && localStorage.getItem('sd_notice_seen') !== n.id; };
+function closeNotice() { noticeOpen = false; const n = noticeList()[0]; if (n) localStorage.setItem('sd_notice_seen', n.id); }
 function wrapText(str, maxW, size) {
   ctx.font = `${size}px ${FONT}`; const out = []; let line = '';
   // 영어처럼 띄어쓰기로 나뉘는 글은 단어 단위로, 한국어·일본어는 글자 단위로 줄바꿈
@@ -398,14 +403,16 @@ function drawNotice() {
   panel(22, 70, 316, 496);
   drawMegaphone(W / 2 - 62, 104); text(L('공지사항', 'お知らせ', 'News'), W / 2 + 12, 104, 24, '#ffd166', 'center', 5);
   let y = 140;
-  for (const n of NOTICES.slice(0, 3)) {
+  for (const n of noticeList().slice(0, 3)) {
     if (y > 470) break;
-    text(n.date || '', 40, y, 11, 'rgba(255,255,255,.55)', 'left', 2); y += 18;
+    if (n.date) { text(n.date, 40, y, 11, 'rgba(255,255,255,.55)', 'left', 2); y += 18; }
     for (const ln of wrapText(n.title[LANG] || n.title.ko, 276, 16)) { text(ln, 40, y, 16, '#fff', 'left', 3); y += 22; }
     for (const b of (n.body[LANG] || n.body.ko)) for (const [k, ln] of wrapText(b, 262, 12).entries()) { if (y > 486) break; text((k ? '   ' : '· ') + ln, 42, y, 12, '#cfe8ff', 'left', 2.5); y += 18; }
     y += 12;
   }
-  button(BTN.nclose, '#ff4f72', true, (cx, cy) => text(L('확인', 'OK', 'OK'), cx, cy, 18, '#fff', 'center', 4, '#8a1f38'), 'nclose');
+  const lk = noticeLink();
+  if (lk) { const t = (lk.label && (lk.label[LANG] || lk.label.ko)) || L('링크 열기', 'リンクを開く', 'Open link'); button(BTN.nlink, '#1f9d6b', true, (cx, cy) => text(t, cx, cy, fitSize(t, 16, BTN.nlink.w - 16), '#fff', 'center', 3.5), 'nlink'); }
+  button(lk ? BTN.nclose2 : BTN.nclose, '#ff4f72', true, (cx, cy) => text(L('확인', 'OK', 'OK'), cx, cy, 18, '#fff', 'center', 4, '#8a1f38'), 'nclose');
 }
 // ===== 저장값 =====
 const store = {
@@ -1248,7 +1255,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.1.7';
+const GAME_VER = 'v3.1.8';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
@@ -4304,7 +4311,7 @@ function drawTitle() {
   if (rbn) { redDot(rb.x + rb.w - 4, rb.y + 4); text(String(rbn), rb.x + rb.w - 4, rb.y + 4, 10, '#fff', 'center', 0); }
   if (!PORTAL) button(BTN.rank, '#b07a1a', true, (cx, cy) => { icon('star', cx, cy - 5, 28); text(L('랭킹', 'ランク', 'Rank'), cx, cy + 17, 11, '#fff', 'center', 2.5); }, 'rank');
   // 왼쪽 위 두 번째: 공지사항
-  if (NOTICES.length) { button(BTN.notice, '#6b5bb8', true, (cx, cy) => { drawMegaphone(cx + 1, cy - 6); text(L('공지', 'お知らせ', 'News'), cx, cy + 17, L(11, 9, 10), '#fff', 'center', 2.5); }, 'notice'); if (noticeUnseen()) redDot(BTN.notice.x + BTN.notice.w - 4, BTN.notice.y + 4); }
+  if (noticeList().length) { button(BTN.notice, '#6b5bb8', true, (cx, cy) => { drawMegaphone(cx + 1, cy - 6); text(L('공지', 'お知らせ', 'News'), cx, cy + 17, L(11, 9, 10), '#fff', 'center', 2.5); }, 'notice'); if (noticeUnseen()) redDot(BTN.notice.x + BTN.notice.w - 4, BTN.notice.y + 4); }
   // 크리스마스 선물 상자 (12/24~12/31)
   if (xmasOn()) { const xb = BTN.xgift, can = xmasCanClaim();
     ctx.save(); if (can) { ctx.translate(xb.x + xb.w / 2, xb.y + xb.h / 2); ctx.rotate(Math.sin(T * 8) * 0.08 * (Math.sin(T * 1.5) > 0.4 ? 1 : 0)); ctx.translate(-(xb.x + xb.w / 2), -(xb.y + xb.h / 2)); }
@@ -4764,12 +4771,12 @@ function pos(e) {
   return [x, y < mid ? Math.min(SPLIT - 1, y - FY) : Math.max(SPLIT, y - EX)];
 }
 function hitKey(x, y) {
-  if (screen === 'title' && noticeOpen) return 'nclose';
+  if (screen === 'title' && noticeOpen) return noticeLink() && inRect(x, y, BTN.nlink) ? 'nlink' : 'nclose';
   if (screen === 'title' && chalOpen) return inRect(x, y, BTN.cgo) ? 'cgo' : inRect(x, y, BTN.cback) ? 'cback' : null;
   if (screen === 'title' && appChipShown() && inRect(x, y, BTN.install)) return 'appcta';
   if (screen === 'title' && installEvt && inRect(x, y, BTN.install)) return 'install';
   if (screen === 'title' && xmasOn() && inRect(x, y, BTN.xgift)) return 'xgift';
-  if (screen === 'title') return inRect(x, y, BTN.chal) ? 'chal' : inRect(x, y, BTN.notice) && NOTICES.length ? 'notice' : inRect(x, y, BTN.start) ? 'start' : inRect(x, y, BTN.shop) ? 'shop' : inRect(x, y, BTN.reward) ? 'reward' : (!PORTAL && inRect(x, y, BTN.rank)) ? 'rank' : inRect(x, y, BTN.tmute) ? 'tmute' : inRect(x, y, BTN.modes) ? 'modes' : null;
+  if (screen === 'title') return inRect(x, y, BTN.chal) ? 'chal' : inRect(x, y, BTN.notice) && noticeList().length ? 'notice' : inRect(x, y, BTN.start) ? 'start' : inRect(x, y, BTN.shop) ? 'shop' : inRect(x, y, BTN.reward) ? 'reward' : (!PORTAL && inRect(x, y, BTN.rank)) ? 'rank' : inRect(x, y, BTN.tmute) ? 'tmute' : inRect(x, y, BTN.modes) ? 'modes' : null;
   if (screen === 'rank') { for (let i = 0; i < 3; i++) if (inRect(x, y, rtabRect(i))) return 'rt_' + RTABS[i]; if ((RANK.tab === 'main' || RANK.tab === 'deck') && inRect(x, y, RDECK_BTN)) return RANK.tab === 'deck' ? 'rt_main' : 'rt_deck'; }
   if (screen === 'rank') return inRect(x, y, { x: 110, y: 590, w: 140, h: 36 }) ? 'rback' : null;
   if (screen === 'ach') { if (inRect(x, y, BTN.back)) return 'back'; if (y < ACH_TOP || y > ACH_BOT) return null; for (let i = 0; i < ACH.length; i++) { const yy = 108 + i * 66 - achScroll; if (inRect(x, y, { x: 250, y: yy + 11, w: 92, h: 36 })) return 'ach_' + ACH[i].id; } return null; }
@@ -4809,8 +4816,9 @@ function activate(key) {
     case 'attc': claimAtt(); break;
     case 'sellsel': if (selected >= 0) sellUnit(selected); break;
     case 'tmute': sfx('click'); openSettings(); break;
-    case 'notice': noticeOpen = true; sfx('click'); track('notice_open', { id: NOTICES[0] && NOTICES[0].id }); break;
+    case 'notice': noticeOpen = true; sfx('click'); track('notice_open', { id: (noticeList()[0] || {}).id }); break;
     case 'nclose': closeNotice(); sfx('click'); break;
+    case 'nlink': { const lk = noticeLink(); sfx('click'); if (lk) window.open(lk.url, '_blank', 'noopener'); break; }
     case 'xgift': claimXmas(); break;
     case 'achb': screen = 'ach'; achScroll = 0; sfx('click'); break;
     case 'codeb': sfx('click'); openCodeDialog(); break;
