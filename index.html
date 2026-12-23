@@ -4594,7 +4594,7 @@ function drawMissions() {
     icon(i === 6 ? 'chest' : 'gem', x + 21, y + 30, i === 6 ? 24 : 18);
     text(got ? '✓' : String(ATT_REWARD[i]), x + 21, y + 49, 11, got ? '#7be36d' : '#8fe3ff', 'center', 2);
   }
-  button(BTN.attc, D.att ? '#5a5a6a' : '#ff4f72', !D.att, (cx, cy) => text(D.att ? L('내일 또 와요', 'また明日ね', 'See you tomorrow') : L('출석 보상 받기', 'ログインボーナスを受け取る', 'Claim login reward'), cx, cy, 15, '#fff', 'center', 3), 'attc');
+  button(BTN.attc, D.att ? '#5a5a6a' : '#ff4f72', !D.att, (cx, cy) => text(D.att ? L('내일 또 와요', 'また明日ね', 'See you tomorrow') : L('출석 보상 받기', '受け取る', 'Claim login reward'), cx, cy, 15, '#fff', 'center', 3), 'attc');
   // 미션
   text(L('오늘의 미션', '今日のミッション', 'Daily Missions'), 24, 286, 16, '#fff', 'left', 3);
   D.missions.forEach((m, i) => {
