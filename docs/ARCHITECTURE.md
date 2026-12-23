@@ -21,7 +21,7 @@
 | 모드 | `HARD`, `RUSH`(보스 러시), `weeklyDeck`(주간 덱), 원정(`resumeExp`), `newGame(chal, mode)` |
 | 난이도 | `TUNE`(G~G12 웨이브 체력 성장률), `GROW`(구간표), `W_PARTS`(1~10부), `W_END`, `BOSSES` |
 | 진행 | `doSpin`(소환), `killEnemy`, `revive`(광고 부활이면 보스 외 전멸), `saveRun`(이어하기) |
-| 랭킹·보상 | `BOARDS`, `weekKey`, `checkWeekReward`(`RANK_REWARD`), `inviteJoin`, `checkInvites`, `randomNick`(앱 자동 이름) |
+| 랭킹·보상 | `BOARDS`, `weekKey`, `checkWeekReward`(`RANK_REWARD`), `inviteJoin`, `checkInvites`, `randomNick`(앱·웹 자동 이름, 포털 제외) |
 | 앱 전용 | AdMob 보상형(`adMode()`), `checkAppUpdate`, 뒤로 가기 처리. 웹 빌드에서는 비활성 |
 | 팝업 | `popupBusy`(자동 팝업 한 번에 하나), 공지 `NOTICES` |
 
