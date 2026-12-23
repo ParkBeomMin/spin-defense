@@ -34,3 +34,10 @@
 - 규칙: sd_inv/{ref}/joins/{id} 만들기만(at 정수 하나, 자기 자신 금지), 수정·삭제 금지. 시험: 정상 200, 자기 초대·수정·삭제·추가 필드 403.
 - 테스트 기록: sd_inv/testinviter01/joins/fvro4urg4w3klt (실사용자 아님).
 - GA: invite_join, invite_reward.
+
+## v3.2.0 나라대항전 (서버 규칙은 배포 직전 베르가 추가)
+- 경로: sd_nation/{YYYY-MM}/flags/{CC}. 나라마다 문서 1개. 필드 name(1~10자), wave(정수), at(정수 ms), id(기기 ID), lang만.
+- 시즌은 KST 달력 월, 첫 시즌 2027-01(NAT_FROM). 판의 시작 시즌(S.ns, sd_run.ns)이 이번 시즌과 같은 본편 판만 올린다.
+- 읽기: flags 목록 GET(pageSize 100, 5분 캐시). 지난 우승국은 지난달 flags runQuery wave desc limit 5.
+- 쓰기: PATCH, 지금 깃발보다 높은 웨이브일 때만. 실패하면 로컬 sd_nation.best에 남아 다음 게임 끝이나 지도를 열 때 다시 시도.
+- 나라 목록(규칙 허용 목록과 같아야 함): NATIONS 44곳. 순서는 flags.webp 칸 순서.

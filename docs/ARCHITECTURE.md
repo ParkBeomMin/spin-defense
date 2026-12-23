@@ -31,6 +31,7 @@
 
 ## 서버 (Firestore, 프로젝트 myapplication5-71719)
 - REST 직접 호출: `https://firestore.googleapis.com/v1/projects/myapplication5-71719/databases/(default)/documents/...`, API 키 없음.
+- 나라대항전(v3.2.0): `sd_nation/{YYYY-MM}/flags/{CC}`, 로컬 키 `sd_nation`({ season, cc, best }). 자세한 내용은 RANKING.md
 - 컬렉션: `sd_rank/{주차}/scores/{기기ID}`(본편), `sd_deck`(주간 덱), `sd_boss`(보스 러시, score 공식), `sd_exp/all/scores/{id}`(원정 누적), `sd_inv/{초대자}/joins/{기기}`(초대).
 - 주차는 한국 시간 월요일 시작(`weekKey`). 보안 규칙: 형식 검사, 같거나 높은 기록만, 삭제 금지, 그 외 경로 거부. 세부와 테스트 문서 목록은 [RANKING.md](RANKING.md).
 - 클라이언트가 보내는 값이라 조작 여부를 서버에서 가리지 못한다. 랭킹 보상도 기기 기준이다.

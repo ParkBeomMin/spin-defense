@@ -199,7 +199,7 @@ const ANCH = { bomber: 0.52, chrono: 0.53, pioneer: 0.474, hunter: 0.46, breaker
 const LATE_IMGS = ['dragon', 'demonlord', 'griffin', 'kraken', 'golem', 'medusa', 'chaos', 'sporequeen', 'ghostcaptain', 'clockknight', 'magmatitan', 'sphinx', 'mirrorwitch', 'hydra', 'frostempress', 'voidwhale', 'primordial'];
 function ensureImg(n) { if (IMG[n]) return; const im = new Image(); im.src = `assets/${n}.png?v=${ASSET_V}`; IMG[n] = im; }
 const IMG_NAMES = ['slimeking', 'lich', 'sword', 'bow', 'magic', 'ice', 'bard', 'ninja', 'storm', 'dwarf', 'alch', 'sniper', 'cat', 'bomber', 'chrono', 'pioneer', 'hunter', 'breaker', 'sword_atk', 'bow_atk', 'magic_atk', 'ice_atk', 'slime', 'slime_hurt', 'goblin', 'skeleton', 'boss', 'coin', 'star', 'heart', 'gem', 'bolt', 'chest'];
-const ASSET_V = 13; // 그림 파일을 바꿔 배포할 때 올림 (서비스워커 저장본 갱신용)
+const ASSET_V = 14; // 그림 파일을 바꿔 배포할 때 올림 (서비스워커 저장본 갱신용)
 let ANIM_META = null, ANIM_LOAD = () => {}; const ANIM_REQ = new Set();
 function needAnims(keys) { keys.forEach(k => ANIM_LOAD(k)); }
 function loadAssets() {
@@ -325,6 +325,7 @@ const BTN = {
   back:  { x: 105, y: 590, w: 150, h: 40 },
   retry: { x: 56,  y: 448, w: 248, h: 62 },
   resume:{ x: 95,  y: 300, w: 170, h: 58 },
+  nation:{ x: 290, y: 228, w: 58,  h: 58 },  // v3.2.0 나라대항전(2027-01-01부터 타이틀에)
   xgift: { x: 12,  y: 226, w: 58,  h: 58 },  // v3.1.7 크리스마스 선물 상자(기간 중 타이틀에만)
 };
 if (PORTAL) BTN.home.x = (360 - BTN.home.w) / 2;
@@ -1255,7 +1256,7 @@ const showNick = s => { const n = cleanNick(s); return n && !badNick(n) ? n : '*
 if (APP && !nick()) { try { localStorage.setItem('sd_nick', randomNick()); localStorage.setItem('sd_nick_auto', '1'); localStorage.removeItem('sd_nick_skip'); } catch (e) {} }
 function drawGear(cx, cy) { ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { ctx.save(); ctx.rotate(k * Math.PI / 4); ctx.fillRect(-3, -15, 6, 7); ctx.restore(); } ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4a3f7a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 // 테스터·플레이어 의견: 구글 폼(까베밍 게임 테스터 의견, 세 게임 공용). 게임 이름과 버전·기기 정보를 미리 채워서 연다
-const GAME_VER = 'v3.1.8';
+const GAME_VER = 'v3.2.0';
 const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSc-PdektEWxmc5bZoA4NFHv9_blNanu3HRvebDuY1kLvTWEHA/viewform';
 function feedbackUrl() {
   const ua = navigator.userAgent, os = /Android [0-9.]+/.exec(ua)?.[0] || (/iPhone|iPad/.test(ua) ? 'iOS' : /Windows|Mac OS X/.exec(ua)?.[0] || 'web');
@@ -1419,7 +1420,7 @@ function rankAfterGame() {
   if (week === weekKey() && val <= weekBest(tab)) return;
   const extra = tab === 'boss' ? { boss: S.bossKills, sec: S.rushSec } : {};
   const go = () => submitScore(val, tab, extra, week).then(ok => { if (ok && screen === 'over') { const i = (RANK.D[tab].list || []).findIndex(x => x.id === deviceId()), nm = tab === 'main' ? '' : MODE_NAME[tab === 'boss' ? 'boss' : 'weekly'] + ' '; S.rankMsg = i >= 0 ? L(`${nm}이번 주 랭킹 ${i + 1}위!`, `${nm}今週のランキング ${i + 1}位！`, `${nm}weekly rank #${i + 1}!`) : L(`${nm}이번 주 기록 등록`, `${nm}今週の記録 登録`, `${nm}weekly best saved`); } });
-  if (nick()) go(); else if (!localStorage.getItem('sd_nick_skip')) setTimeout(() => { if (screen === 'over') openNickDialog(go); }, 900);
+  if (nick()) go(); else if (!localStorage.getItem('sd_nick_skip')) setTimeout(() => { if (screen === 'over') openNickDialog(() => { go(); natSync(); }); }, 900);
 }
 const RTABS = ['main', 'boss', 'exp']; // 주간 덱 랭킹은 본편 탭 안의 작은 버튼으로
 const RDECK_BTN = { x: 266, y: 25, w: 84, h: 22 };
@@ -1740,10 +1741,236 @@ const LIMIT = 60, WAVE_LEN = 22, MAX_AD_SPINS = 3;
 const FREE_RECHARGE = 90, FREE_MAX = 3, REVIVE_WAIT = 8;
 let S, screen = 'loading', drag = null, selected = -1, ad = null, press = null, paused = false, T = 0;
 // ===== 이어하기: 웨이브가 시작될 때마다 판 상태를 저장, 앱을 닫았다 와도 그 웨이브 처음부터 이어서 =====
+// ===== 나라대항전 (v3.2.0): 달마다(KST) 나라별 본편 최고 웨이브 지점에 국기를 꽂는다. 기획: 옵시디언 게임/스핀디펜스/나라대항전.md =====
+// 서버: sd_nation/{YYYY-MM}/flags/{CC} 문서 1개 = 그 나라 최고 기록. 로컬: 새 키 sd_nation 하나({ season, cc, best }), best = 이번 시즌에 시작한 본편 판의 내 최고 웨이브
+// 판의 시작 시즌은 S.ns(이어하기 저장에도 ns). ns가 이번 시즌과 다르거나 없는 판은 나라 기록에 넣지 않는다
+const NAT_FROM = '2027-01';
+// 순서는 assets/nation/flags.webp 칸 순서(art-src/nation/build_flags.cjs)와 같아야 한다
+const NATIONS = [['KR', '한국', '韓国', 'South Korea'], ['JP', '일본', '日本', 'Japan'], ['US', '미국', 'アメリカ', 'United States'], ['TW', '대만', '台湾', 'Taiwan'], ['HK', '홍콩', '香港', 'Hong Kong'], ['CN', '중국', '中国', 'China'], ['GB', '영국', 'イギリス', 'United Kingdom'], ['CA', '캐나다', 'カナダ', 'Canada'],
+  ['AU', '호주', 'オーストラリア', 'Australia'], ['NZ', '뉴질랜드', 'ニュージーランド', 'New Zealand'], ['DE', '독일', 'ドイツ', 'Germany'], ['FR', '프랑스', 'フランス', 'France'], ['ES', '스페인', 'スペイン', 'Spain'], ['PT', '포르투갈', 'ポルトガル', 'Portugal'], ['IT', '이탈리아', 'イタリア', 'Italy'], ['NL', '네덜란드', 'オランダ', 'Netherlands'],
+  ['BE', '벨기에', 'ベルギー', 'Belgium'], ['CH', '스위스', 'スイス', 'Switzerland'], ['AT', '오스트리아', 'オーストリア', 'Austria'], ['SE', '스웨덴', 'スウェーデン', 'Sweden'], ['NO', '노르웨이', 'ノルウェー', 'Norway'], ['DK', '덴마크', 'デンマーク', 'Denmark'], ['FI', '핀란드', 'フィンランド', 'Finland'], ['PL', '폴란드', 'ポーランド', 'Poland'],
+  ['CZ', '체코', 'チェコ', 'Czechia'], ['UA', '우크라이나', 'ウクライナ', 'Ukraine'], ['TR', '튀르키예', 'トルコ', 'Türkiye'], ['BR', '브라질', 'ブラジル', 'Brazil'], ['MX', '멕시코', 'メキシコ', 'Mexico'], ['AR', '아르헨티나', 'アルゼンチン', 'Argentina'], ['CL', '칠레', 'チリ', 'Chile'], ['CO', '콜롬비아', 'コロンビア', 'Colombia'],
+  ['PE', '페루', 'ペルー', 'Peru'], ['IN', '인도', 'インド', 'India'], ['ID', '인도네시아', 'インドネシア', 'Indonesia'], ['TH', '태국', 'タイ', 'Thailand'], ['VN', '베트남', 'ベトナム', 'Vietnam'], ['PH', '필리핀', 'フィリピン', 'Philippines'], ['MY', '말레이시아', 'マレーシア', 'Malaysia'], ['SG', '싱가포르', 'シンガポール', 'Singapore'],
+  ['SA', '사우디아라비아', 'サウジアラビア', 'Saudi Arabia'], ['AE', '아랍에미리트', 'アラブ首長国連邦', 'UAE'], ['EG', '이집트', 'エジプト', 'Egypt'], ['ZA', '남아프리카공화국', '南アフリカ', 'South Africa']];
+const NAT_IDX = Object.fromEntries(NATIONS.map((n, i) => [n[0], i]));
+const natName = cc => { const n = NATIONS[NAT_IDX[cc]]; return n ? L(n[1], n[2], n[3]) : cc; };
+const natSeason = () => kstDayKey().slice(0, 7);
+const natPrevSeason = () => { const [y, m] = natSeason().split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
+const natOn = () => !PORTAL && natSeason() >= NAT_FROM;
+// 지난 시즌 값이면 나라와 기록을 비운다(나라는 시즌마다 다시 고름, 지난 나라는 고르기 창 맨 위 후보로만)
+function natRaw() { try { const v = JSON.parse(localStorage.getItem('sd_nation')); if (v && typeof v === 'object') return v; } catch (e) {} return {}; }
+function natState() { const v = natRaw(), season = natSeason(); return v.season === season ? { season, cc: v.cc in NAT_IDX ? v.cc : '', best: Math.max(0, Math.floor(+v.best || 0)) } : { season, cc: '', best: 0 }; }
+function natSave(v) { try { localStorage.setItem('sd_nation', JSON.stringify({ season: v.season, cc: v.cc, best: v.best })); } catch (e) {} }
+const NAT = { season: '', flags: null, at: 0, err: false, wait: null, champ: null, champFor: '', scroll: 0, vel: 0, goto: null, sel: '', placed: false, fx: null, toast: null, img: null };
+async function natFetch(url, opt = {}) { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw new Error('http ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+function natParse(docs) {
+  const out = {};
+  for (const d of docs || []) { const cc = String(d.name).split('/').pop(), f = d.fields || {}, wave = Math.floor(+(f.wave && f.wave.integerValue) || 0); if (!(cc in NAT_IDX) || wave < 3) continue; out[cc] = { cc, wave, name: showNick(String(f.name && f.name.stringValue || '???').slice(0, 10)), id: f.id && f.id.stringValue || '' }; }
+  return out;
+}
+// 이번 시즌 깃발 전부(최대 40여 개). 5분 캐시, 같은 때 여러 곳에서 불러도 요청은 한 번. 실패하면 false만 돌려주고 게임은 그대로 간다
+function natLoad(force) {
+  if (!natOn()) return Promise.resolve(false);
+  const season = natSeason();
+  if (NAT.season !== season) Object.assign(NAT, { season, flags: null, at: 0, err: false, wait: null, sel: '', placed: false });
+  if (NAT.wait) return NAT.wait;
+  if (!force && NAT.flags && Date.now() - NAT.at < 300000) return Promise.resolve(true);
+  NAT.err = false;
+  const w = natFetch(`${RANK_ROOT}/sd_nation/${season}/flags?pageSize=100`).then(j => { if (NAT.season !== season) return false; NAT.flags = natParse(j.documents); NAT.at = Date.now(); return true; }).catch(() => { if (NAT.season === season) NAT.err = true; return false; }).finally(() => { if (NAT.wait === w) NAT.wait = null; });
+  return (NAT.wait = w);
+}
+function natLoadChamp() {
+  const p = natPrevSeason(); if (p < NAT_FROM || NAT.champFor === p) return;
+  NAT.champFor = p; NAT.champ = null;
+  natFetch(`${RANK_ROOT}/sd_nation/${p}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'flags' }], orderBy: [{ field: { fieldPath: 'wave' }, direction: 'DESCENDING' }], limit: 5 } }) })
+    .then(j => { if (NAT.champFor !== p) return; const l = Object.values(natParse(j.filter(x => x.document).map(x => x.document))), top = Math.max(0, ...l.map(f => f.wave)); NAT.champ = l.filter(f => f.wave === top); }).catch(() => { if (NAT.champFor === p) NAT.champFor = ''; NAT.champRetry = T + 30; });
+}
+const natList = () => Object.values(NAT.flags || {}).sort((a, b) => b.wave - a.wave || NAT_IDX[a.cc] - NAT_IDX[b.cc]);
+const natRank = cc => { const f = NAT.flags && NAT.flags[cc]; return f ? 1 + natList().filter(x => x.wave > f.wave).length : 0; };
+// 내 시즌 최고가 우리나라 깃발보다 높으면 올린다. 게임 끝, 나라나 이름을 정한 뒤, 지도를 열 때 부른다(실패했던 기록도 여기서 다시 올라감)
+let natBusy = false;
+async function natSync() {
+  const st = natState(); if (natBusy || !natOn() || !st.cc || !nick() || st.best < 3) return false;
+  natBusy = true;
+  try {
+    if (!(await natLoad())) return false;
+    const cur = NAT.flags[st.cc]; if (natSeason() !== st.season || (cur && cur.wave >= st.best)) return false;
+    const name = nick().slice(0, 10), fields = { name: { stringValue: name }, wave: { integerValue: String(st.best) }, at: { integerValue: String(Date.now()) }, id: { stringValue: deviceId() }, lang: { stringValue: LANG } };
+    try { await natFetch(`${RANK_ROOT}/sd_nation/${st.season}/flags/${st.cc}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) }); }
+    catch (e) { NAT.at = 0; return false; } // 그 사이 다른 사람이 더 높이 꽂았거나 서버 실패: 다음에 새로 읽는다
+    if (NAT.season === st.season && NAT.flags) NAT.flags[st.cc] = { cc: st.cc, wave: st.best, name, id: deviceId() };
+    track('nation_flag', { cc: st.cc, wave: st.best });
+    await natAssets();
+    if (screen === 'over' || screen === 'nation') { NAT.fx = { cc: st.cc, wave: st.best, t0: T, first: !cur }; NAT.sel = ''; if (screen === 'nation') natGoto(st.cc); sfx('jackpot'); buzz([20, 40, 60]); }
+    return true;
+  } finally { natBusy = false; }
+}
+const natRunOk = () => natOn() && S && S.mode === 'normal' && !S.chal && !!S.ns && S.ns === natSeason();
+function natAfterGame() { if (!natRunOk() || S.wave < 3) return; const st = natState(); if (S.wave > st.best) { st.best = S.wave; natSave(st); } natSync(); }
+// 추월 배너: 판 시작 때 받은 깃발 값만 쓴다. from = 이어하기로 이미 지나온 웨이브
+function natRunStart(from = 0) { if (!natRunOk()) return; const run = S; natLoad().then(ok => { if (!ok || S !== run) return; const mine = natState().cc; run.natRiv = natList().filter(f => f.cc !== mine && f.wave >= from).reverse(); }); }
+function natPass() {
+  if (!S.natRiv || !S.natRiv.length || !natRunOk()) return;
+  const p = S.natRiv.filter(f => f.wave < S.wave); if (!p.length) return;
+  S.natRiv = S.natRiv.filter(f => f.wave >= S.wave); p.forEach(f => track('nation_pass', { cc: f.cc }));
+  const n = natName(p[p.length - 1].cc), k = p.length - 1;
+  NAT.toast = { at: T + 1.9, run: S, txt: k ? L(`${n} 외 ${k}곳의 깃발을 넘었어요!`, `${n}ほか${k}か所の旗を越えました！`, `Passed ${n} and ${k} more!`) : L(`${n} 깃발을 넘었어요!`, `${n}の旗を越えました！`, `You passed ${n}'s flag!`) };
+}
+function drawNatToast() {
+  const q = NAT.toast; if (!q) return; const t = T - q.at; if (q.run !== S || t > 2.4) { NAT.toast = null; return; } if (t < 0) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, t / 0.2, (2.4 - t) / 0.3); const sz = fitSize(q.txt, 15, 270), w = ctx.measureText(q.txt).width + 46, y = HUD_H + 18;
+  rr(W / 2 - w / 2, y - 15, w, 30, 15); ctx.fillStyle = 'rgba(24,14,54,.88)'; ctx.fill(); ctx.strokeStyle = '#ffcf5a'; ctx.lineWidth = 1.5; ctx.stroke();
+  natFlagIcon(W / 2 - w / 2 + 19, y, 16); text(q.txt, W / 2 + 10, y + 1, sz, '#ffe9a0', 'center', 3); ctx.restore();
+}
+function natFlagIcon(x, y, s, col = '#ff5e7e') { ctx.save(); ctx.translate(x, y); const k = s / 20; ctx.scale(k, k); ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(-7, 11); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-5.5, -9.5); ctx.quadraticCurveTo(1, -13, 5, -9); ctx.quadraticCurveTo(8, -7, 11, -9); ctx.lineTo(11, 1.5); ctx.quadraticCurveTo(7, 4, 4, 1.5); ctx.quadraticCurveTo(0, -1, -5.5, 2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }
+// ----- 지도 그림은 처음 필요할 때만 받는다 -----
+const NAT_ART = ['map', 'crown', 'pole', 'stone', 'mark', 'flags'];
+function natAssets() {
+  if (!NAT.img) { NAT.img = {}; NAT.imgWait = Promise.all(NAT_ART.map(n => new Promise(ok => { const im = new Image(); im.onload = () => { NAT.img[n] = im; ok(); }; im.onerror = ok; im.src = `assets/nation/${n}.webp?v=${ASSET_V}`; }))); }
+  return Promise.race([NAT.imgWait, new Promise(r => setTimeout(r, 2500))]);
+}
+function natFlagImg(cc, x, y, w, h) { const im = NAT.img && NAT.img.flags, i = NAT_IDX[cc]; if (im) ctx.drawImage(im, (i % 8) * 96, Math.floor(i / 8) * 72, 96, 72, x, y, w, h); else { ctx.fillStyle = '#6b5bb8'; ctx.fillRect(x, y, w, h); text(cc, x + w / 2, y + h / 2, 14, '#fff', 'center', 2); } }
+function natArt(n, cx, bottom, h) { const im = NAT.img && NAT.img[n]; if (!im) return false; const w = h * im.width / im.height; ctx.drawImage(im, cx - w / 2, bottom - h, w, h); return true; }
+// ----- 지도: 지역 100곳(웨이브 10개씩)이 아래에서 위로. 맨 위(100번째 칸)는 웨이브 1000을 넘은 깃발 자리 -----
+const NAT_SP = 100, NAT_N = 100, NAT_VT = 104, NAT_VB = 516; // 간격, 지역 수, 머리말 아래, 바닥 창 위
+const natNodeOf = w => w > NAT_N * 10 ? NAT_N : Math.max(0, Math.floor((w - 1) / 10));
+const natNX = i => 180 + Math.sin(i * 0.78) * 92, natNY = i => 200 + (NAT_N - i) * NAT_SP;
+const natMax = () => natNY(0) + 60 - NAT_VB;
+const natMin = () => -NAT_VT;
+function natGoto(cc, now) { const f = NAT.flags && NAT.flags[cc], y = clamp(natNY(f ? natNodeOf(f.wave) : 0) - 350, natMin(), natMax()); NAT.vel = 0; if (now) { NAT.scroll = y; NAT.goto = null; } else NAT.goto = y; }
+// 한 지역의 깃발 배치: 높은 순 3개 + '+N'. 내 나라가 밀리면 셋째 자리에 넣어 늘 보이게 한다
+function natGroups() {
+  const mine = natState().cc, g = {}; natList().forEach(f => (g[natNodeOf(f.wave)] ||= []).push(f));
+  return Object.entries(g).map(([i, l]) => { i = +i; let show = l.slice(0, 3); const m = l.find(f => f.cc === mine); if (m && !show.includes(m)) show = [l[0], l[1], m]; const more = l.length - show.length, n = show.length + (more ? 1 : 0), x0 = clamp(natNX(i) - (n - 1) * 27, 36, 324 - (n - 1) * 54); return { i, l, more, y: natNY(i), pins: show.map((f, k) => ({ f, x: x0 + k * 54 })), mx: x0 + (n - 1) * 54 }; });
+}
+let natGC = null, natGK = '';
+function natGroupsC() { const k = NAT.season + NAT.at + natState().cc + natList().map(f => f.cc + f.wave).join(); if (k !== natGK) { natGK = k; natGC = natGroups(); } return natGC; }
+const BTN_NAT = { go: { x: 196, y: 582, w: 148, h: 44 }, back: { x: 16, y: 582, w: 168, h: 44 }, mine: { x: 252, y: 472, w: 96, h: 34 } };
+const natAct = () => NAT.err && !NAT.flags ? 'retry' : !natState().cc ? 'pick' : !nick() ? 'name' : 'start';
+function natHit(x, y) {
+  if (NAT.fx) return 'natfx';
+  if (inRect(x, y, BTN_NAT.go)) return 'natgo'; if (inRect(x, y, BTN_NAT.back)) return 'natback';
+  const me = natState().cc; if (NAT.flags && NAT.flags[me] && inRect(x, y, BTN_NAT.mine)) return 'natmine';
+  if (y < NAT_VT || y > NAT_VB) return null;
+  const my = y + NAT.scroll; for (const g of natGroupsC()) { if (my < g.y - 96 || my > g.y + 6) continue; for (const p of g.pins) if (Math.abs(x - p.x) <= 27) return 'nf_' + p.f.cc; if (g.more && Math.abs(x - g.mx) <= 27) return 'nm_' + g.i; }
+  return null;
+}
+function openNation() {
+  screen = 'nation'; NAT.sel = ''; NAT.placed = false; NAT.vel = 0; NAT.goto = null; NAT.scroll = natMax(); sfx('click'); track('nation_open', {});
+  natAssets(); natLoadChamp(); natLoad().then(ok => { if (ok) natSync(); });
+}
+function natActivate(key) {
+  if (key === 'natfx') { NAT.fx = null; return; }
+  if (key === 'natback') { screen = 'title'; sfx('click'); return; }
+  if (key === 'natmine') { NAT.sel = natState().cc; natGoto(NAT.sel); sfx('click'); return; }
+  if (key === 'natgo') { const a = natAct(); if (a === 'retry') { sfx('click'); natLoad(true).then(ok => { if (ok) natSync(); }); natLoadChamp(); } else if (a === 'pick') { sfx('click'); openNatPick(); } else if (a === 'name') { sfx('click'); openNickDialog(() => natSync()); } else activate('start'); return; }
+  if (key.startsWith('nf_')) { NAT.sel = key.slice(3); sfx('click'); return; }
+  if (key.startsWith('nm_')) { const g = natGroupsC().find(q => q.i === +key.slice(3)); sfx('click'); if (g) openNatGroup(g); }
+}
+const natFlagCss = (cc, w) => { const i = NAT_IDX[cc], h = w * 0.75; return `display:inline-block;flex:none;width:${w}px;height:${h}px;border-radius:4px;background:url(assets/nation/flags.webp?v=${ASSET_V}) ${-(i % 8) * w}px ${-Math.floor(i / 8) * h}px/${w * 8}px auto;box-shadow:0 0 0 1px rgba(255,255,255,.35)`; };
+function natDialog(inner) {
+  if (document.getElementById('codedlg')) return null;
+  const w = document.createElement('div'); w.id = 'codedlg'; w.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(10,6,24,.72);font-family:' + FONT.replace(/"/g, "'");
+  w.innerHTML = `<div class="nd" style="box-sizing:border-box;width:min(320px,90vw);max-height:84vh;display:flex;flex-direction:column;background:linear-gradient(#4a3888,#2c2058);border:3px solid #ffcf5a;border-radius:18px;padding:16px 14px 14px;text-align:center;color:#fff">${inner}</div>`;
+  document.body.appendChild(w); w.addEventListener('pointerdown', e => { if (e.target === w) w.remove(); }); return w;
+}
+const ND_BTN = 'font-family:inherit;font-size:16px;padding:11px 8px;border-radius:12px;border:0;color:#fff;';
+function openNatGroup(g) {
+  const w = natDialog(`<div style="font-size:19px;color:#ffd166;margin-bottom:10px">${g.i >= NAT_N ? L('길 끝을 넘은 깃발', '道の果てを越えた旗', 'Beyond the end of the road') : THEMES[g.i].name + ` · W${g.i * 10 + 1}~${g.i * 10 + 10}`}</div><div class="ls" style="overflow-y:auto;text-align:left"></div><button style="${ND_BTN}background:#5a5a6a;margin-top:12px">${L('닫기', '閉じる', 'Close')}</button>`); if (!w) return;
+  for (const f of g.l) { const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:15px;border-top:1px solid rgba(255,255,255,.12)'; d.innerHTML = `<span style="${natFlagCss(f.cc, 36)}"></span><span style="flex:1;min-width:0"><b style="font-weight:normal"></b><br><span class="nm" style="font-size:14px;color:#cfe8ff"></span></span><span style="color:#ffd166">W${f.wave}</span>`; d.querySelector('b').textContent = natName(f.cc); d.querySelector('.nm').textContent = f.name; w.querySelector('.ls').appendChild(d); }
+  w.querySelector('button').onclick = () => { w.remove(); sfx('click'); };
+}
+// 브라우저 언어(ko-KR, ja, zh-TW…)와 지난 시즌 나라는 맨 위 후보로만 보여 준다. 자동 확정하지 않는다
+function natSuggest() {
+  const out = [], add = c => { if (c in NAT_IDX && !out.includes(c)) out.push(c); }, base = { ko: 'KR', ja: 'JP', de: 'DE', fr: 'FR', it: 'IT', th: 'TH', vi: 'VN', id: 'ID', tr: 'TR', pl: 'PL', uk: 'UA', sv: 'SE', da: 'DK', fi: 'FI', cs: 'CZ', nl: 'NL' };
+  add(natRaw().cc); for (const l of navigator.languages || [navigator.language || '']) { const p = String(l).split('-'), r = p.slice(1).find(q => /^[A-Za-z]{2}$/.test(q)); if (r) add(r.toUpperCase()); else add(base[p[0].toLowerCase()]); }
+  return out.slice(0, 3);
+}
+function openNatPick() {
+  const w = natDialog(''); if (!w) return; const box = w.querySelector('.nd');
+  const list = () => {
+    box.innerHTML = `<div style="font-size:20px;color:#ffd166;margin-bottom:4px">${L('나라/지역 고르기', '国・地域を選ぶ', 'Choose your country/region')}</div><div style="font-size:14px;opacity:.85;margin-bottom:10px">${L('이번 달 이 깃발로 겨뤄요', '今月はこの旗で競います', 'You play for this flag this month')}</div><div class="ls" style="overflow-y:auto;text-align:left;-webkit-overflow-scrolling:touch"></div><button class="no" style="${ND_BTN}background:#5a5a6a;margin-top:12px">${L('나중에', 'あとで', 'Later')}</button>`;
+    const sug = natSuggest(), ls = box.querySelector('.ls');
+    for (const cc of [...sug, ...NATIONS.map(n => n[0]).filter(c => !sug.includes(c))]) { const b = document.createElement('button'); b.dataset.cc = cc; b.style.cssText = `display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:0 0 6px;padding:9px 10px;border-radius:10px;border:${sug.includes(cc) ? '2px solid #ffcf5a' : '2px solid transparent'};background:rgba(255,255,255,.1);color:#fff;font-family:inherit;font-size:16px;text-align:left`; b.innerHTML = `<span style="${natFlagCss(cc, 36)}"></span><span></span>`; b.lastChild.textContent = natName(cc); b.onclick = () => { sfx('click'); confirm(cc); }; ls.appendChild(b); }
+    box.querySelector('.no').onclick = () => { w.remove(); sfx('click'); };
+  };
+  const confirm = cc => {
+    box.innerHTML = `<div style="margin:6px 0 10px"><span style="${natFlagCss(cc, 96)}"></span></div><div class="t" style="font-size:20px;color:#ffd166;margin-bottom:6px"></div><div style="font-size:14px;line-height:1.5;margin-bottom:14px">${L('이번 달에는 바꿀 수 없어요.', '今月は変更できません。', "You can't change it this month.")}<br>${L('나라와 랭킹 이름이 공개돼요.', '国とランキング名が公開されます。', 'Your flag and ranking name are public.')}</div><div style="display:flex;gap:8px"><button class="no" style="${ND_BTN}flex:1;background:#5a5a6a">${L('다시 고르기', '選び直す', 'Back')}</button><button class="ok" style="${ND_BTN}flex:1.2;background:#ff4f72">${L('이 깃발로!', 'この旗で！', 'Confirm')}</button></div>`;
+    box.querySelector('.t').textContent = natName(cc); box.querySelector('.no').onclick = () => { sfx('click'); list(); };
+    box.querySelector('.ok').onclick = () => { w.remove(); const st = natState(); if (st.cc) return; st.cc = cc; natSave(st); track('nation_pick', { cc }); sfx('merge'); NAT.sel = ''; if (nick()) natSync(); else openNickDialog(() => natSync()); };
+  };
+  list();
+}
+function drawNatPin(f, x, y, lead, me) {
+  const fw = lead ? 50 : 38, fh = fw * 0.75, top = y - (lead ? 80 : 62), px = x - fw / 2;
+  if (!natArt('pole', px, y + 3, lead ? 92 : 72)) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(px - 2, top - 4, 4, y - top + 4); }
+  if (me) { ctx.save(); ctx.shadowColor = '#fff3b0'; ctx.shadowBlur = 12; ctx.fillStyle = '#ffcf5a'; ctx.fillRect(px - 1, top - 3, fw + 6, fh + 6); ctx.restore(); } else { ctx.fillStyle = 'rgba(20,10,40,.75)'; ctx.fillRect(px + 1, top - 1, fw + 2, fh + 2); }
+  natFlagImg(f.cc, px + 2, top, fw, fh);
+  if (lead) natArt('crown', x + 2, top - 1, 24);
+  const t = 'W' + f.wave; ctx.font = `14px ${FONT}`; const w = ctx.measureText(t).width + 10; rr(x - w / 2 + 2, top + fh + 3, w, 18, 9); ctx.fillStyle = me ? '#ffcf5a' : 'rgba(20,10,45,.9)'; ctx.fill(); text(t, x + 2, top + fh + 12.5, 14, me ? '#4a2a00' : '#fff', 'center', 0);
+}
+function drawNation() {
+  if (!natOn()) { screen = 'title'; return; }
+  if (NAT.season !== natSeason()) { natLoad(); natLoadChamp(); }
+  if (NAT.champRetry && T > NAT.champRetry) { NAT.champRetry = 0; natLoadChamp(); }
+  const st = natState(), l = natList(), top = l[0], lead = top ? top.wave : 0;
+  if (NAT.flags && !NAT.placed) { NAT.placed = true; natGoto(top ? top.cc : '', true); }
+  if (NAT.goto != null) { NAT.scroll += (NAT.goto - NAT.scroll) * 0.14; if (Math.abs(NAT.goto - NAT.scroll) < 1) NAT.goto = null; }
+  else if (!shopDrag && Math.abs(NAT.vel) > 0.2) { NAT.scroll += NAT.vel; NAT.vel *= 0.95; }
+  NAT.scroll = clamp(NAT.scroll, natMin(), natMax()); const sc = NAT.scroll, y0 = -EX / 2 - 5, y1 = VH - EX / 2 + 5;
+  // 배경 타일
+  ctx.fillStyle = '#1b1440'; ctx.fillRect(-OX - 5, y0, VW + 10, y1 - y0);
+  const bg = NAT.img && NAT.img.map; if (bg) { const w = Math.max(360, VW), h = w * bg.height / bg.width; for (let y = -(((sc * 0.9) % h) + h) % h - h; y < y1; y += h) if (y + h > y0) ctx.drawImage(bg, W / 2 - w / 2, y, w, h + 1); }
+  // 길(디딤돌)과 지역
+  const i0 = Math.max(0, Math.floor(NAT_N - (y1 + sc + 100 - 200) / NAT_SP)), i1 = Math.min(NAT_N, Math.ceil(NAT_N - (y0 + sc - 100 - 200) / NAT_SP));
+  for (let i = i0; i < i1; i++) for (let k = 1; k < 5; k++) { const q = i + k / 5, x = natNX(q), y = natNY(q) - sc; if (!natArt('stone', x, y + 8, 15)) { ctx.fillStyle = '#d9c39a'; ctx.beginPath(); ctx.ellipse(x, y, 9, 6, 0, 0, 7); ctx.fill(); } }
+  const gs = natGroupsC(), gset = new Set(gs.map(g => g.i));
+  for (let i = i0; i <= i1; i++) {
+    const x = natNX(i), y = natNY(i) - sc; if (!natArt('mark', x, y + 17, 34)) { ctx.fillStyle = '#8a78c8'; ctx.beginPath(); ctx.ellipse(x, y, 17, 12, 0, 0, 7); ctx.fill(); }
+    const right = x < 180, tx = x + (right ? 26 : -26), mw = right ? 340 - tx : tx - 20, nm = i === NAT_N ? L('길 끝', '道の果て', 'End of the road') : THEMES[i].name, al = right ? 'left' : 'right';
+    if (gset.has(i)) { const cx = clamp(x, 100, 260), r = i === NAT_N ? 'W1000+' : `W${i * 10 + 1}~${i * 10 + 10}`; text(nm, cx, y + 29, Math.max(14, fitSize(nm, 15, 190)), '#ffe9a0', 'center', 4); text(r, cx, y + 47, 14, '#cbbcf5', 'center', 3.5); continue; } // 깃발이 선 지역은 이름을 받침 아래로
+    text(nm, tx, y - 1, Math.max(14, fitSize(nm, 15, mw)), '#fff', al, 4); text(i === NAT_N ? 'W1000+' : `W${i * 10 + 1}~${i * 10 + 10}`, tx, y + 17, 14, '#cbbcf5', al, 3.5);
+  }
+  for (const g of gs) { const y = g.y - sc; if (y < y0 - 10 || y > y1 + 110) continue; for (const p of g.pins) drawNatPin(p.f, p.x, y, p.f.wave === lead, p.f.cc === st.cc); if (g.more) { ctx.beginPath(); ctx.arc(g.mx, y - 46, 18, 0, 7); ctx.fillStyle = '#6b5bb8'; ctx.fill(); ctx.strokeStyle = '#ffcf5a'; ctx.lineWidth = 2; ctx.stroke(); text('+' + g.more, g.mx, y - 45, 15, '#fff', 'center', 3); } }
+  // 머리말
+  const hg = ctx.createLinearGradient(0, NAT_VT - 16, 0, NAT_VT + 12); hg.addColorStop(0, 'rgba(22,12,50,1)'); hg.addColorStop(1, 'rgba(22,12,50,0)'); ctx.fillStyle = hg; ctx.fillRect(-OX - 5, y0, VW + 10, NAT_VT + 12 - y0);
+  text(L('나라대항전', '国別対抗戦', 'Nations Cup'), W / 2, 30, 26, '#ffd166', 'center', 6);
+  const [sy, sm] = st.season.split('-').map(Number), days = new Date(Date.UTC(sy, sm, 0)).getUTCDate(), left = days - +kstDayKey().slice(8); const sub = L(`${sm}/1~${sm}/${days} · ${left ? `${left}일 남음` : '오늘 마감'}`, `${sm}/1~${sm}/${days}・${left ? `あと${left}日` : '今日まで'}`, `${sm}/1-${sm}/${days} · ${left ? `${left} day${left > 1 ? 's' : ''} left` : 'last day'}`);
+  text(sub, W / 2, 57, 14, '#cfe8ff', 'center', 3);
+  if (NAT.champ && NAT.champ.length) { const c = NAT.champ, s = c.length > 1 ? L(`지난 공동 우승 W${c[0].wave}`, `先月の同率優勝 W${c[0].wave}`, `Last month's co-winners W${c[0].wave}`) : L(`지난 우승 ${natName(c[0].cc)} W${c[0].wave}`, `先月の優勝 ${natName(c[0].cc)} W${c[0].wave}`, `Last winner ${natName(c[0].cc)} W${c[0].wave}`); const n = Math.min(3, c.length), z = fitSize(s, 14, 320 - n * 28), w = ctx.measureText(s).width, x = W / 2 - (w + n * 28) / 2; for (let i = 0; i < n; i++) natFlagImg(c[i].cc, x + i * 28, 71, 24, 18); text(s, x + n * 28, 81, z, '#ffe9a0', 'left', 3); }
+  // 바닥 창
+  const fg = ctx.createLinearGradient(0, NAT_VB - 18, 0, NAT_VB + 8); fg.addColorStop(0, 'rgba(22,12,50,0)'); fg.addColorStop(1, 'rgba(22,12,50,1)'); ctx.fillStyle = fg; ctx.fillRect(-OX - 5, NAT_VB - 18, VW + 10, y1 - NAT_VB + 18);
+  const sel = NAT.flags && NAT.flags[NAT.sel], mine = NAT.flags && NAT.flags[st.cc]; let a = '', b = '', fc = '';
+  if (sel) { fc = sel.cc; a = L(`${natName(fc)} · ${natRank(fc)}위`, `${natName(fc)}・${natRank(fc)}位`, `${natName(fc)} · #${natRank(fc)}`); b = L(`대표 ${sel.name} · WAVE ${sel.wave}`, `代表 ${sel.name}・WAVE ${sel.wave}`, `${sel.name} · WAVE ${sel.wave}`); }
+  else if (!NAT.flags) { a = NAT.err ? L('지도를 불러오지 못했어요', '地図を読み込めませんでした', "Couldn't load the map") : L('깃발을 불러오는 중...', '旗を読み込み中...', 'Loading flags...'); b = NAT.err ? L('게임은 그대로 할 수 있어요', 'ゲームはそのまま遊べます', 'You can still play') : ''; }
+  else if (!st.cc) { a = l.length ? L('우리 깃발을 더 멀리 꽂아요!', '自分の旗をもっと遠くへ！', 'Plant your flag the farthest!') : L('아직 깃발이 하나도 없어요', 'まだ旗が1本もありません', 'No flags yet'); b = L('본편 최고 웨이브로 겨뤄요', '本編の最高ウェーブで競います', 'Highest Main mode wave wins'); }
+  else if (!nick()) { fc = st.cc; a = natName(fc); b = L('이름을 정하면 깃발을 꽂을 수 있어요', '名前を決めると旗を立てられます', 'Set a name to plant your flag'); }
+  else if (!mine) { fc = st.cc; a = L(`아직 ${natName(fc)} 깃발이 없어요`, `まだ${natName(fc)}の旗がありません`, `No flag yet for ${natName(fc)}`); b = L('첫 깃발을 꽂아 보세요!', '最初の旗を立てよう！', 'Plant the first one!'); }
+  else { fc = st.cc; a = L(`${natName(fc)} · ${natRank(fc)}위 · WAVE ${mine.wave}`, `${natName(fc)}・${natRank(fc)}位・WAVE ${mine.wave}`, `${natName(fc)} · #${natRank(fc)} · WAVE ${mine.wave}`); b = mine.id === deviceId() ? L('내가 꽂은 깃발이에요!', '自分が立てた旗です！', 'You planted this flag!') : st.best ? L(`대표 ${mine.name} · 내 최고 W${st.best}`, `代表 ${mine.name}・自分 W${st.best}`, `${mine.name} · Your best W${st.best}`) : L(`대표 ${mine.name}`, `代表 ${mine.name}`, `Held by ${mine.name}`); }
+  if (fc) natFlagImg(fc, 18, 532, 48, 36); const bx = fc ? 78 : W / 2, al = fc ? 'left' : 'center', mw = fc ? 268 : 330;
+  text(a, bx, 540, Math.max(14, fitSize(a, 18, mw)), '#fff', al, 4); if (b) text(b, bx, 563, Math.max(14, fitSize(b, 15, mw)), '#cfe8ff', al, 3);
+  if (mine) button(BTN_NAT.mine, '#4a3f7a', true, (cx, cy) => { const t = L('내 깃발', '自分の旗', 'My flag'); text(t, cx, cy, 14, '#fff', 'center', 3); }, 'natmine');
+  button(BTN_NAT.back, '#5a5a7a', true, (cx, cy) => text(L('돌아가기', '戻る', 'Back'), cx, cy, 17, '#fff', 'center', 4), 'natback');
+  const act = natAct(), at = { retry: L('다시 시도', '再読み込み', 'Try again'), pick: L('나라 고르기', '国を選ぶ', 'Pick a flag'), name: L('이름 정하기', '名前を決める', 'Set a name'), start: L('게임 시작', 'ゲーム開始', 'Start Game') }[act];
+  button(BTN_NAT.go, '#ff4f72', true, (cx, cy) => text(at, cx, cy, fitSize(at, 18, 132), '#fff', 'center', 4, '#8a1f38'), 'natgo');
+  drawNatFx();
+}
+// 깃발 꽂기 연출(3.2초, 누르면 바로 닫힘). 게임 끝 화면과 지도에서 같이 쓴다
+function drawNatFx() {
+  const f = NAT.fx; if (!f) return; const t = T - f.t0; if (t > 3.2) { NAT.fx = null; return; }
+  ctx.save(); ctx.globalAlpha = Math.min(1, t / 0.2, (3.2 - t) / 0.3); ctx.fillStyle = 'rgba(12,6,30,.86)'; ctx.fillRect(-OX - 5, -EX - 5, VW + 10, VH + EX + 10);
+  const p = Math.min(1, t / 0.45), drop = (1 - p * p) * -260, by = 410 + drop, hit = t - 0.45;
+  ctx.save(); ctx.translate(W / 2, 300); ctx.rotate(T * 0.2); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.fillStyle = 'rgba(255,214,120,.07)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-24, -300); ctx.lineTo(24, -300); ctx.fill(); } ctx.restore();
+  if (hit > 0 && hit < 0.5) { ctx.strokeStyle = `rgba(255,243,176,${1 - hit * 2})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(W / 2 - 60, 408, 20 + hit * 260, 8 + hit * 70, 0, 0, 7); ctx.stroke(); }
+  if (!natArt('pole', W / 2 - 60, by, 220)) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(W / 2 - 64, by - 215, 8, 215); }
+  const op = clamp((t - 0.35) / 0.4, 0, 1), im = NAT.img && NAT.img.flags; if (op > 0) { const k = NAT_IDX[f.cc], fw = 136 * easeOutBack(op), fh = 102, x0 = W / 2 - 55, y = by - 196; if (im) for (let s = 0; s < 24; s++) { const u = s / 24; ctx.drawImage(im, (k % 8) * 96 + u * 96, Math.floor(k / 8) * 72, 4, 72, x0 + u * fw, y + Math.sin(T * 6 - u * 5) * 5 * u, fw / 24 + 0.7, fh); } else natFlagImg(f.cc, x0, y, fw, fh); }
+  if (t > 0.6) { const n = natName(f.cc), a = f.first ? L('첫 깃발을 꽂았어요!', '最初の旗を立てました！', 'First flag planted!') : L('깃발을 더 멀리 옮겼어요!', '旗をさらに遠くへ！', 'Flag moved farther!'), b = `${n} · WAVE ${f.wave}`; text(a, W / 2, 460, fitSize(a, 26, 330), '#ffd166', 'center', 6); text(b, W / 2, 496, fitSize(b, 19, 330), '#fff', 'center', 4); }
+  ctx.restore();
+}
 const RUN_KEY = 'sd_run';
 function saveRun() {
   if (!S || S.chal || S.mode === 'boss' || S.mode === 'exp' || S.wave < 3 || screen !== 'play') return;
-  try { localStorage.setItem(RUN_KEY, JSON.stringify({ v: 1, at: Date.now(), best0: S.best0, mode: S.mode || 'normal', wk: S.wk, wave: S.wave, gold: S.gold, deck: TYPE_KEYS, units: S.units.map(u => u ? [u.type, u.grade] : 0), lv: S.lv, picked: S.picked.map(c => CARDS.indexOf(c)), pickDone: S.wave % 5 === 0 && !S.pick, kills: S.kills, time: S.time, spins: S.spins, bossKills: S.bossKills, revived: S.revived, gemsGiven: S.gemsGiven, freeCharges: S.freeCharges, freeT: S.freeT, adSpins: S.adSpins, bonusSpins: S.bonusSpins || 0, speed: S.speed, endless: S.endless || 0, cleared: !!S.cleared })); } catch (e) {}
+  try { localStorage.setItem(RUN_KEY, JSON.stringify({ v: 1, at: Date.now(), best0: S.best0, mode: S.mode || 'normal', wk: S.wk, ns: S.ns || null, wave: S.wave, gold: S.gold, deck: TYPE_KEYS, units: S.units.map(u => u ? [u.type, u.grade] : 0), lv: S.lv, picked: S.picked.map(c => CARDS.indexOf(c)), pickDone: S.wave % 5 === 0 && !S.pick, kills: S.kills, time: S.time, spins: S.spins, bossKills: S.bossKills, revived: S.revived, gemsGiven: S.gemsGiven, freeCharges: S.freeCharges, freeT: S.freeT, adSpins: S.adSpins, bonusSpins: S.bonusSpins || 0, speed: S.speed, endless: S.endless || 0, cleared: !!S.cleared })); } catch (e) {}
 }
 // ===== 원정 모드: 웨이브가 시작될 때마다 판 전체를 sd_exp 에 저장. 지면 그 웨이브(= 최고 웨이브) 시작 상태로 다시 도전 =====
 const EXP_KEY = 'sd_exp';
@@ -1770,12 +1997,12 @@ let runCache = null, runCacheT = 0;
 const loadRunCached = () => { if (T - runCacheT > 1 || T < runCacheT) { runCache = loadRun(); runCacheT = T; } return runCache; };
 function resumeRun(r) {
   const deck = M.deck.slice(); M.deck = r.deck.slice(); newGame(null, r.mode || 'normal', true); M.deck = deck; // run_start는 아래에서 한 번만
-  Object.assign(S, { best0: r.best0 ?? store.best, gold: r.gold, goldShown: r.gold, kills: r.kills || 0, time: r.time || 0, spins: r.spins || 0, bossKills: r.bossKills || 0, revived: !!r.revived, gemsGiven: r.gemsGiven || 0, freeCharges: r.freeCharges ?? 1, bonusSpins: r.bonusSpins || 0, freeT: r.freeT ?? freeRecharge(), adSpins: r.adSpins ?? MAX_AD_SPINS, speed: r.speed || 1, first: false, endless: r.endless || 0, cleared: !!r.cleared });
+  Object.assign(S, { best0: r.best0 ?? store.best, gold: r.gold, goldShown: r.gold, kills: r.kills || 0, time: r.time || 0, spins: r.spins || 0, bossKills: r.bossKills || 0, revived: !!r.revived, gemsGiven: r.gemsGiven || 0, freeCharges: r.freeCharges ?? 1, bonusSpins: r.bonusSpins || 0, freeT: r.freeT ?? freeRecharge(), adSpins: r.adSpins ?? MAX_AD_SPINS, speed: r.speed || 1, first: false, endless: r.endless || 0, cleared: !!r.cleared, ns: r.ns || null });
   for (const k in r.lv) S.lv[k] = r.lv[k];
   r.units.forEach((u, i) => { S.units[i] = u ? { type: u[0], grade: u[1], cd: Math.random() * 0.4, anim: 0, born: 0.3 } : null; });
   for (const ci of r.picked || []) { const c = CARDS[ci]; if (c) { c.apply(S.B); S.picked.push(c); } }
   S.wave = r.wave - 1; S.waveT = 3; S.skipPick = !!r.pickDone; S.themeFade = 0;
-  preloadFor(r.wave); screen = 'play'; track('run_resume', { wave: r.wave }); runStart(RUN_ENTRY === 'retry' ? 'retry' : 'resume');
+  preloadFor(r.wave); screen = 'play'; track('run_resume', { wave: r.wave }); runStart(RUN_ENTRY === 'retry' ? 'retry' : 'resume'); natRunStart(r.wave);
 }
 function openResumeDialog(r) {
   if (document.getElementById('codedlg')) return;
@@ -1785,7 +2012,7 @@ function openResumeDialog(r) {
   wrap.innerHTML = `<div style="width:min(300px,84vw);background:linear-gradient(#4a3888,#2c2058);border:3px solid #ffcf5a;border-radius:18px;padding:18px 16px 14px;text-align:center;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5)">
     <div style="font-size:22px;color:#ffd166;margin-bottom:6px">${L('하던 판이 있어요', '続きのゲームがあります', 'Continue your run?')}</div>
     <div style="font-size:15px;margin-bottom:4px">${r.mode && r.mode !== 'normal' ? MODE_NAME[r.mode] + ' · ' : ''}WAVE ${r.wave} · ${L('영웅', 'ヒーロー', 'Heroes')} ${r.units.filter(Boolean).length}</div>
-    <div style="font-size:12px;opacity:.7;margin-bottom:14px">${agoTxt} ${L('저장', '保存', 'saved')}</div>
+    <div style="font-size:12px;opacity:.7;margin-bottom:14px">${agoTxt} ${L('저장', '保存', 'saved')}</div>${natOn() && (r.mode || 'normal') === 'normal' && r.ns !== natSeason() ? `<div style="font-size:14px;color:#ffd166;margin:-6px 0 12px">${L('지난달 판이라 나라대항전에는 안 들어가요', '先月のゲームは国別対抗戦の対象外です', "Last month's run won't count for Nations Cup")}</div>` : ''}
     <button id="rsok" style="width:100%;font:18px inherit;font-family:inherit;padding:12px;border-radius:12px;border:0;background:#ff4f72;color:#fff;margin-bottom:8px">${L('이어하기', '続きから', 'Continue')}</button>
     <button id="rsnew" style="width:100%;font:14px inherit;font-family:inherit;padding:9px;border-radius:12px;border:0;background:#5a5a6a;color:#fff">${L('새로 시작 (저장된 판은 사라져요)', '最初から（保存は消えます）', 'New game (discard saved run)')}</button></div>`;
   document.body.appendChild(wrap);
@@ -1811,11 +2038,12 @@ function newGame(chal = null, mode = 'normal', quiet = false) {
     spinning: false, spinRes: null, spinPaid: 0, lastWin: 0,
     chal, cm: chal ? chal.mod : wk ? wk.mod : mode === 'hard' ? { hp: HARD.hp, bossTime: HARD.bossTime } : {}, first: !chal && mode === 'normal' && store.best === 0, tutSpin: 0, best0: store.best,
     mode, wk: wk ? wk.week : null, rushN: 0, expGem: 0, expBest0: mode === 'exp' ? expBest() : 0,
+    ns: !chal && mode === 'normal' && natOn() ? natSeason() : null, // 나라대항전: 이 판을 시작한 시즌
   };
   if (mode === 'boss') { S.gold = S.goldShown = RUSH.gold0 + 25 * metaLv('gold'); LATE_IMGS.forEach(ensureImg); loadBg(THEMES[themeIdx(10)].bg); }
   if (S.cm.star) S.B.star *= S.cm.star;
   selected = -1; drag = null; paused = false;
-  if (!quiet) runStart(RUN_ENTRY);
+  if (!quiet) { runStart(RUN_ENTRY); natRunStart(); }
 }
 // 로드 때 첫 화면 뒤에 깔 판만 준비한다. 실제 판 시작이 아니라 run_start는 남기지 않는다(issue-hub #23, v3.1.7)
 newGame(null, 'normal', true);
@@ -1862,7 +2090,7 @@ function startWave() {
   if (S.mode === 'normal' && !S.chal && S.wave > store.best) store.best = S.wave; // 진행 중에도 기록 저장(게임 오버 전에 앱을 꺼도 남게)
   if (S.chal && S.wave >= S.chal.target && !S.chalWin) { S.chalWin = true; if (!chalDone()) { D.chalDone = true; saveDaily(); stInc('chal'); M.gems += S.chal.reward; saveMeta(); S.chalPaid = true; track('challenge_clear', { mod: S.chal.mod.id, deck: S.chal.deck.join(',') }); } setTimeout(() => { banner(L('도전 성공!', 'チャレンジ成功！', 'Challenge cleared!'), S.chalPaid ? L(`보석 +${S.chal.reward}`, `ジェム +${S.chal.reward}`, `Gems +${S.chal.reward}`) : L('오늘 보상은 이미 받았어요', '今日の報酬は受け取り済み', 'Today\'s reward already claimed'), '#ffd166', 2.4); sfx('jackpot'); }, 1400); } if (S.wave % 5 === 0) track('wave_reached', { wave: S.wave });
   if (S.wave % 5 === 0 && !S.skipPick) openPick();
-  S.skipPick = false; saveRun(); preloadFor(S.wave);
+  S.skipPick = false; saveRun(); preloadFor(S.wave); natPass();
   if (S.mode === 'exp') { saveExp(); if (S.wave > S.expBest0 && S.wave > 1) S.expGem += 2; if (S.wave > expBest()) { localStorage.setItem('sd_expbest', S.wave); if (S.wave % 10 === 0) submitExp(S.wave); } }
   if (S.wave === 6 && localStorage.getItem('sd_ref')) inviteJoin();
   const boss = S.wave % 10 === 0;
@@ -3549,6 +3777,7 @@ function gameOver() {
   S.gemsEarned = total2; M.gems += total2 - S.gemsGiven; S.gemsGiven = total2; saveMeta();
   NOMETA = false;
   if (S.mode !== 'exp') rankAfterGame();
+  natAfterGame();
 }
 // 게임 오버 추가 보상형 광고: 플레이어가 원할 때만 보는 자리. 실제 광고(앱 AdMob / 웹 H5)가 준비됐을 때만 버튼을 보여준다
 const adxKind = () => !S ? null : S.mode === 'exp' ? (S.adx || localStorage.getItem('sd_expboost') ? null : 'expboost') : (S.adx || !(S.gemsEarned > 0) ? null : 'gem2x');
@@ -4325,6 +4554,7 @@ function drawTitle() {
   // 오른쪽 위 두 번째: 오늘의 도전
   button(BTN.modes, '#3d6fd1', true, (cx, cy) => { sprite('boss', cx, cy + 9, 30); text(L('모드', 'モード', 'Modes'), cx, cy + 17, L(11, 9, 10), '#fff', 'center', 2.5); }, 'modes');
   button(BTN.chal, '#d9542b', true, (cx, cy) => { drawFlame(cx, cy - 6, 0.95); text(L('도전', 'チャレンジ', 'Challenge'), cx, cy + 17, L(11, 8, 9), '#fff', 'center', 2.5); }, 'chal');
+  if (natOn()) { button(BTN.nation, '#8a4fd0', true, (cx, cy) => { natFlagIcon(cx - 1, cy - 7, 24); const t = L('나라전', '国別戦', 'Nations'); text(t, cx, cy + 17, L(11, 10, 10), '#fff', 'center', 2.5); }, 'nation'); if (!natState().cc) redDot(BTN.nation.x + BTN.nation.w - 4, BTN.nation.y + 4); }
   if (!chalDone()) redDot(BTN.chal.x + BTN.chal.w - 4, BTN.chal.y + 4);
   if (!noticeAuto && noticeUnseen() && store.best > 0 && T > 1.2 && !document.getElementById('codedlg')) { noticeAuto = true; noticeOpen = true; }
   if (noticeOpen) drawNotice();
@@ -4723,6 +4953,7 @@ function draw() {
   if (screen === 'missions') { drawBG(); ctx.save(); ctx.translate(OX, EX / 2); drawMissions(); ctx.restore(); return; }
   if (screen === 'ach') { drawBG(); ctx.save(); ctx.translate(OX, EX / 2); drawAch(); ctx.restore(); return; }
   if (screen === 'rank') { drawBG(); ctx.save(); ctx.translate(OX, EX / 2); drawRank(); ctx.restore(); return; }
+  if (screen === 'nation') { ctx.save(); ctx.translate(OX, EX / 2); drawNation(); ctx.restore(); return; }
   ctx.save();
   const [shx, shy] = shakeOff(); // 흔들림은 전장(길·칸·영웅·몬스터·효과)에만
   drawBG();
@@ -4734,12 +4965,12 @@ function draw() {
   if (screen === 'play' && xmasOn()) { ctx.save(); ctx.translate(OX + shx, FY + shy); snowFx(0.6, -40, 440, 36); ctx.restore(); }
   ctx.save(); ctx.translate(OX + shx, FY + shy); for (const e of S.enemies) if (bossOnTop(e)) drawEnemy(e); ctx.restore();
   if (S.flash) { ctx.save(); ctx.globalAlpha = Math.min(1, S.flash.a); ctx.fillStyle = S.flash.col; ctx.fillRect(-20, -20, VW + 40, VH + 40); ctx.restore(); }
-  ctx.save(); ctx.translate(OX, 0); drawBanner(); ctx.restore();
+  ctx.save(); ctx.translate(OX, 0); drawBanner(); if (screen === 'play') drawNatToast(); ctx.restore();
   ctx.save(); ctx.translate(OX, store.tut === 1 && !S.hold ? FY : EX); drawTutorial(); ctx.restore();
   if (drag && drag.moved) { ctx.save(); ctx.translate(OX, 0); drawUnitAt(S.units[drag.idx], drag.rx, drag.ry - 10, { alpha: 0.95, still: true }); ctx.restore(); }
   ctx.restore();
   ctx.save(); ctx.translate(OX, EX / 2);
-  if (screen === 'over') drawOver();
+  if (screen === 'over') { drawOver(); drawNatFx(); }
   if (S.pick && screen === 'play') drawPick();
   if (paused && screen === 'play') drawPause();
   if (ad) drawAd();
@@ -4776,6 +5007,9 @@ function hitKey(x, y) {
   if (screen === 'title' && appChipShown() && inRect(x, y, BTN.install)) return 'appcta';
   if (screen === 'title' && installEvt && inRect(x, y, BTN.install)) return 'install';
   if (screen === 'title' && xmasOn() && inRect(x, y, BTN.xgift)) return 'xgift';
+  if (screen === 'title' && natOn() && inRect(x, y, BTN.nation)) return 'nation';
+  if (screen === 'nation') return natHit(x, y);
+  if (screen === 'over' && NAT.fx) return 'natfx';
   if (screen === 'title') return inRect(x, y, BTN.chal) ? 'chal' : inRect(x, y, BTN.notice) && noticeList().length ? 'notice' : inRect(x, y, BTN.start) ? 'start' : inRect(x, y, BTN.shop) ? 'shop' : inRect(x, y, BTN.reward) ? 'reward' : (!PORTAL && inRect(x, y, BTN.rank)) ? 'rank' : inRect(x, y, BTN.tmute) ? 'tmute' : inRect(x, y, BTN.modes) ? 'modes' : null;
   if (screen === 'rank') { for (let i = 0; i < 3; i++) if (inRect(x, y, rtabRect(i))) return 'rt_' + RTABS[i]; if ((RANK.tab === 'main' || RANK.tab === 'deck') && inRect(x, y, RDECK_BTN)) return RANK.tab === 'deck' ? 'rt_main' : 'rt_deck'; }
   if (screen === 'rank') return inRect(x, y, { x: 110, y: 590, w: 140, h: 36 }) ? 'rback' : null;
@@ -4823,8 +5057,9 @@ function activate(key) {
     case 'achb': screen = 'ach'; achScroll = 0; sfx('click'); break;
     case 'codeb': sfx('click'); openCodeDialog(); break;
     case 'rank': screen = 'rank'; loadRank(); sfx('click'); track('rank_open', {}); break;
+    case 'nation': openNation(); break;
     case 'rback': screen = 'title'; sfx('click'); break;
-    case 'rname': sfx('click'); openNickDialog(() => { for (const t of ['main', 'deck', 'boss']) { const b = weekBestRaw(t); if (b) submitScore(b.wave, t, b.extra || {}); } if (expBest()) { localStorage.removeItem('sd_expsub'); submitExp(expBest()); } }); break;
+    case 'rname': sfx('click'); openNickDialog(() => { for (const t of ['main', 'deck', 'boss']) { const b = weekBestRaw(t); if (b) submitScore(b.wave, t, b.extra || {}); } if (expBest()) { localStorage.removeItem('sd_expsub'); submitExp(expBest()); } natSync(); }); break;
     case 'modes': sfx('click'); openModes(); break;
     case 'rt_main': case 'rt_deck': case 'rt_boss': case 'rt_exp': RANK.tab = key.slice(3); loadRank(); sfx('click'); break;
     case 'chal': chalOpen = true; sfx('click'); break;
@@ -4854,7 +5089,8 @@ function activate(key) {
       else { if (S.freeCharges >= FREE_MAX) S.freeT = freeRecharge(); S.freeCharges--; doSpin(true); }
       break;
     default:
-      if (key && key.startsWith('up_')) doUpgrade(key.slice(3));
+      if (key && /^(nat|nf_|nm_)/.test(key)) natActivate(key);
+      else if (key && key.startsWith('up_')) doUpgrade(key.slice(3));
       else if (key && key.startsWith('buy_aw_')) awakenHero(key.slice(7));
       else if (key && key.startsWith('buy_')) buyMeta(key.slice(4));
       else if (key && key.startsWith('unl_')) unlockHero(key.slice(4));
@@ -4881,6 +5117,7 @@ cv.addEventListener('pointerdown', e => {
   }
   if (screen === 'shop' && y >= shopTopY() && y <= SHOP_BOT && shopMaxScroll() > 0) shopDrag = { y0: y, s0: shopScroll, moved: false };
   if (screen === 'ach' && y >= ACH_TOP && y <= ACH_BOT && achMax() > 0) shopDrag = { y0: y, s0: achScroll, moved: false, ach: true };
+  if (screen === 'nation' && !NAT.fx && y >= NAT_VT && y <= NAT_VB) { shopDrag = { y0: y, s0: NAT.scroll, moved: false, nat: true, ly: y }; NAT.vel = 0; NAT.goto = null; }
   const k = hitKey(x, y);
   if (k) { press = { key: k }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
   else if (shopDrag) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
@@ -4890,13 +5127,13 @@ cv.addEventListener('pointermove', e => {
   const [x, y] = pos(e);
   if (S && S.aim && screen === 'play') { S.aim.hover = y < SPLIT ? laneAt(x, y) : -1; S.aim.hx = x; S.aim.hy = y; }
   if (drag) { const [rx1, ry1] = rawPos(e); drag.rx = rx1; drag.ry = ry1; drag.x = x; drag.y = y; if (!drag.moved && Math.hypot(x - drag.sx, y - drag.sy) > 8) { drag.moved = true; selected = -1; } }
-  else if (shopDrag) { const dy = y - shopDrag.y0; if (!shopDrag.moved && Math.abs(dy) > 8) { shopDrag.moved = true; press = null; } if (shopDrag.moved) { if (shopDrag.ach) achScroll = clamp(shopDrag.s0 - dy, 0, achMax()); else shopScroll = clamp(shopDrag.s0 - dy, 0, shopMaxScroll()); } }
+  else if (shopDrag) { const dy = y - shopDrag.y0; if (!shopDrag.moved && Math.abs(dy) > 8) { shopDrag.moved = true; press = null; } if (shopDrag.moved) { if (shopDrag.nat) { NAT.scroll = clamp(shopDrag.s0 - dy, natMin(), natMax()); NAT.vel = clamp(NAT.vel * 0.4 + (shopDrag.ly - y) * 0.6, -60, 60); shopDrag.ly = y; shopDrag.lt = T; } else if (shopDrag.ach) achScroll = clamp(shopDrag.s0 - dy, 0, achMax()); else shopScroll = clamp(shopDrag.s0 - dy, 0, shopMaxScroll()); } }
   if (press && hitKey(x, y) !== press.key) press = null;
 });
-cv.addEventListener('wheel', e => { if (screen === 'ach') { e.preventDefault(); achScroll = clamp(achScroll + e.deltaY * 0.6, 0, achMax()); return; } if (screen !== 'shop') return; e.preventDefault(); shopScroll = clamp(shopScroll + e.deltaY * 0.6, 0, shopMaxScroll()); }, { passive: false });
+cv.addEventListener('wheel', e => { if (screen === 'nation') { e.preventDefault(); NAT.goto = null; NAT.vel = 0; NAT.scroll = clamp(NAT.scroll + e.deltaY * 0.8, natMin(), natMax()); return; } if (screen === 'ach') { e.preventDefault(); achScroll = clamp(achScroll + e.deltaY * 0.6, 0, achMax()); return; } if (screen !== 'shop') return; e.preventDefault(); shopScroll = clamp(shopScroll + e.deltaY * 0.6, 0, shopMaxScroll()); }, { passive: false });
 cv.addEventListener('pointerup', e => {
   const [x, y] = pos(e);
-  if (shopDrag) { const mv = shopDrag.moved; shopDrag = null; if (mv) { press = null; return; } }
+  if (shopDrag) { const mv = shopDrag.moved; if (shopDrag.nat && T - (shopDrag.lt || 0) > 0.08) NAT.vel = 0; shopDrag = null; if (mv) { press = null; return; } }
   if (press) { const k = press.key; press = null; if (hitKey(x, y) === k) activate(k); return; }
   if (screen === 'shop' && deckSwap) { deckSwap = null; sfx('click'); }
   if (screen === 'shop' && skSwap) { skSwap = null; sfx('click'); }
