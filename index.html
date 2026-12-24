@@ -4458,8 +4458,9 @@ function drawTutorial() {
   // v3.1.2: 손가락이 버튼 아래쪽 비용 숫자를 가리지 않게. 소환 버튼은 오른쪽 위, 직업 강화 버튼은 왼쪽 초상화 위를 누르게 (매니저 지시 12/05)
   const hp = !box ? [tx + 6, ty + 6] : box === BTN.spin ? [box.x + box.w - 10, box.y + box.h * 0.22] : [box.x + 16, box.y + box.h * 0.12];
   drawHand(hp[0], hp[1], box ? Math.sin(T * 7) > 0.3 : true);
-  const lx = clamp(tx, 90, W - 90), ly = ty - (box ? 26 : 44);
+  // 말풍선 폭을 먼저 재고 그 절반 + 여백 8만큼 안쪽으로 제한한다. 문구가 길어도 화면 밖으로 잘리지 않게 (Pixel 7 제보)
   ctx.font = `14px ${FONT}`; const w = ctx.measureText(label).width + 22;
+  const lx = clamp(tx, w / 2 + 8, W - w / 2 - 8), ly = ty - (box ? 26 : 44);
   rr(lx - w / 2, ly - 15, w, 30, 15); ctx.fillStyle = '#fff'; ctx.fill();
   ctx.beginPath(); ctx.moveTo(clamp(tx, lx - w / 2 + 14, lx + w / 2 - 14) - 6, ly + 14); ctx.lineTo(clamp(tx, lx - w / 2 + 14, lx + w / 2 - 14) + 6, ly + 14); ctx.lineTo(clamp(tx, lx - w / 2 + 14, lx + w / 2 - 14), ly + 22); ctx.fill();
   text(label, lx, ly + 1, 14, '#3a2160');
