@@ -4490,6 +4490,17 @@ function logoFit(s, size) {
   const tilt = Math.sin(0.04) * (24 + size / 2 + 7.5); // 기울면 글자 위아래 끝이 옆으로 밀리는 양
   return Math.min(1, (half / 1.015 - tilt) / ink);
 }
+// 영웅 강화 버튼(일본어·영어): 보석 아이콘, 글자, 보석 수를 폭을 재서 한 묶음으로 가운데에 놓는다. 보석이 많아지면 글자가 줄어든다
+function shopLabel(cx, cy) {
+  const IC = 18, GAP = 6, g = String(M.gems), t = L('영웅 강화', 'ヒーロー強化', 'Upgrade');
+  ctx.font = `13px ${FONT}`; const pw = Math.max(40, ctx.measureText(g).width + 12);
+  const sz = fitSize(t, 17, BTN.shop.w - 16 - IC - pw - GAP * 2); ctx.font = `${sz}px ${FONT}`;
+  const tw = ctx.measureText(t).width; let x = cx - (IC + tw + pw + GAP * 2) / 2;
+  icon('gem', x + IC / 2, cy, IC); x += IC + GAP;
+  text(t, x, cy - 1, sz, '#fff', 'left', 4); x += tw + GAP;
+  rr(x, cy - 11, pw, 22, 11); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
+  text(g, x + pw / 2, cy, 13, '#8fe3ff', 'center', 2.5);
+}
 function drawTitle() {
   titleTick();
   if (TITLE.shake > 0 && SHAKE_K > 0) ctx.translate(Math.sin(T * 53) * 3 * SHAKE_K, Math.sin(T * 47 + 1) * 3 * SHAKE_K);
@@ -4526,7 +4537,7 @@ function drawTitle() {
   // 로고: 둥실 + 빛 반사
   const ly = 128 + Math.sin(T * 2) * 3, ls = 1 + Math.sin(T * 2.4) * 0.015;
   ctx.save(); ctx.translate(W / 2, ly); ctx.rotate(-0.04); ctx.scale(ls, ls);
-  text(L('스핀', 'スピン', 'SPIN'), -2, -34, 46, '#fff', 'center', 10, '#3a1a6a');
+  text(L('스핀', 'スピン', 'SPIN'), -2, L(-34, -20, -34), L(46, 34, 46), '#fff', 'center', L(10, 8, 10), '#3a1a6a'); // 일본어는 둘째 줄이 작아서 첫 줄도 맞춰 줄이고 간격을 좁힌다
   const lg = ctx.createLinearGradient(0, -10, 0, 60); lg.addColorStop(0, '#fff6c0'); lg.addColorStop(0.5, '#ffc63a'); lg.addColorStop(1, '#ff8a1f');
   const lt = L('디펜스', 'ディフェンス', 'DEFENSE'), lz = L(66, 50, 54), lk = logoFit(lt, lz);
   ctx.font = `${lz * lk}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -4537,18 +4548,20 @@ function drawTitle() {
   ctx.restore();
   icon('star', 64 + Math.sin(T * 2) * 3, 96, 34 + Math.sin(T * 3) * 3); icon('coin', 300, 168 + Math.sin(T * 2.2) * 4, 30);
   // 한 줄 소개 (리본)
-  rr(W / 2 - 150, 194, 300, 30, 15); ctx.fillStyle = 'rgba(30,14,60,.65)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,207,90,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
-  text(L('영웅을 소환하고, 합체해서 막아라!', 'ヒーローを召喚して、合体して守り抜け！', 'Summon heroes, merge them, hold the line!'), W / 2, 209, 14, '#fff', 'center', 3);
+  // 일본어·영어는 양옆 버튼 사이(70~290)에 들어가게 리본과 글자를 맞춘다
+  const rw = L(300, 212, 212), tag = L('영웅을 소환하고, 합체해서 막아라!', 'ヒーローを召喚・合体して守れ！', 'Summon, merge, hold the line!');
+  rr(W / 2 - rw / 2, 194, rw, 30, 15); ctx.fillStyle = 'rgba(30,14,60,.65)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,207,90,.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  text(tag, W / 2, 209, L(14, fitSize(tag, 14, rw - 20), fitSize(tag, 14, rw - 20)), '#fff', 'center', 3);
   // 게임 시작 버튼 (빛나는 테두리 + 반사)
   const b = BTN.start, s0 = 1 + Math.sin(T * 4) * 0.03;
   ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.scale(s0, s0); ctx.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
   ctx.save(); ctx.shadowColor = '#ff5e7e'; ctx.shadowBlur = 18 + 10 * Math.sin(T * 4); rr(b.x, b.y, b.w, b.h, 16); ctx.fillStyle = '#ff4f72'; ctx.fill(); ctx.restore();
-  button(b, '#ff4f72', true, (cx, cy) => text(L('게임 시작', 'ゲームスタート', 'Start Game'), cx, cy, 25, '#fff', 'center', 5, '#8a1f38'), 'start');
+  button(b, '#ff4f72', true, (cx, cy) => { const t = L('게임 시작', 'ゲームスタート', 'Start Game'); text(t, cx, cy, fitSize(t, 25, b.w - 26), '#fff', 'center', 5, '#8a1f38'); }, 'start');
   shine(b);
   ctx.restore();
   { const r = loadRunCached(); if (r) { rr(b.x + b.w - 70, b.y - 12, 84, 22, 11); ctx.fillStyle = '#ffcf5a'; ctx.fill(); text(L(`이어하기 W${r.wave}`, `続き W${r.wave}`, `Resume W${r.wave}`), b.x + b.w - 28, b.y - 1, 11, '#5a3a00', 'center', 0); } }
   // 영웅 강화 (살 수 있는 게 있으면 빨간 점)
-  button(BTN.shop, '#6b5bb8', true, (cx, cy) => { icon('gem', cx - 62, cy, 20); text(L('영웅 강화', 'ヒーロー強化', 'Upgrade Heroes'), L(cx - 12, cx - 16, cx - 16), cy - 1, L(18, 15, 15), '#fff', 'center', 4); rr(cx + 34, cy - 11, 44, 22, 11); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill(); text(String(M.gems), cx + 56, cy, 13, '#8fe3ff', 'center', 2.5); }, 'shop');
+  button(BTN.shop, '#6b5bb8', true, (cx, cy) => { if (LANG !== 'ko') return shopLabel(cx, cy); icon('gem', cx - 62, cy, 20); text('영웅 강화', cx - 12, cy - 1, 18, '#fff', 'center', 4); rr(cx + 34, cy - 11, 44, 22, 11); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill(); text(String(M.gems), cx + 56, cy, 13, '#8fe3ff', 'center', 2.5); }, 'shop');
   if (META_KEYS.some(k => (!TYPES[k] || M.unlocked[k]) && metaLv(k) < META_DEF[k].max && M.gems >= metaCost(k)) || Object.keys(UNLOCK_COST).some(k => !M.unlocked[k] && M.gems >= UNLOCK_COST[k])) redDot(BTN.shop.x + BTN.shop.w - 4, BTN.shop.y + 4);
   // 왼쪽 위: 오늘의 보상
   const rb = BTN.reward, rbn = (canClaimAtt() ? 1 : 0) + claimableMissions();
@@ -4568,7 +4581,7 @@ function drawTitle() {
   // 오른쪽 위: 소리
   button(BTN.tmute, '#4a3f7a', true, (cx, cy) => drawGear(cx, cy), 'tmute');
   if (installEvt && !appChipShown()) button(BTN.install, '#1f9d6b', true, (cx, cy) => text(L('📲 앱으로 설치', '📲 アプリに追加', '📲 Install app'), cx, cy, L(12, 10, 11), '#fff', 'center', 2.5), 'install');
-  else if (appChipShown()) button(BTN.install, APP_STORE.live ? '#1f9d6b' : '#3d4f7a', true, (cx, cy) => { const t = APP_STORE.live ? L('Android 앱 받기', 'Androidアプリ', 'Get Android app') : L('Android 앱 (준비 중)', 'Androidアプリ(準備中)', 'Android app (soon)'); text(t, cx, cy, fitSize(t, L(11, 10, 10), BTN.install.w - 8), '#fff', 'center', 2.5); }, 'appcta');
+  else if (appChipShown()) button(BTN.install, APP_STORE.live ? '#1f9d6b' : '#3d4f7a', true, (cx, cy) => { const t = APP_STORE.live ? L('Android 앱 받기', 'Androidアプリ', 'Get Android app') : L('Android 앱 (준비 중)', 'アプリ(準備中)', 'Android app (soon)'); text(t, cx, cy, fitSize(t, L(11, 10, 10), BTN.install.w - 8), '#fff', 'center', 2.5); }, 'appcta');
   // 오른쪽 위 두 번째: 오늘의 도전
   button(BTN.modes, '#3d6fd1', true, (cx, cy) => { sprite('boss', cx, cy + 9, 30); text(L('모드', 'モード', 'Modes'), cx, cy + 17, L(11, 9, 10), '#fff', 'center', 2.5); }, 'modes');
   button(BTN.chal, '#d9542b', true, (cx, cy) => { drawFlame(cx, cy - 6, 0.95); text(L('도전', 'チャレンジ', 'Challenge'), cx, cy + 17, L(11, 8, 9), '#fff', 'center', 2.5); }, 'chal');
