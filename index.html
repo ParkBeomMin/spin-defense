@@ -3380,6 +3380,7 @@ function update(dt) {
   if (S.lastWin > 0) S.lastWin -= dt;
   for (const k in S.lvPop) S.lvPop[k] = Math.max(0, S.lvPop[k] - dt);
   updateReels(dt);
+  if (S.later && S.later.length) { const due = S.later.filter(l => (l.t -= dt) <= 0); if (due.length) { S.later = S.later.filter(l => l.t > 0); due.forEach(l => l.fn()); } }
   autoMergeTick(dt);
   if (S.curse > 0) S.curse -= dt;
   S.waveT -= dt; if (S.waveT <= 0) startWave();
@@ -3720,13 +3721,21 @@ function canMerge(i, j) {
   if (!a || !b || i === j || a.type !== b.type || a.grade !== b.grade || a.grade >= MAX_GRADE) return false;
   return MERGE_NEED(a.grade) === 2 || thirdOf(i, j) >= 0;
 }
+// 합체 때 원래 영웅들이 모이는 시간(게임 시간). 자동 합치기 간격 0.35초보다 짧아야 한다
+const MEET = 0.22;
 // i를 j로 합친다 (3명 필요한 경우 세 번째도 자동으로 흡수). 새 등급 반환
 function mergeAt(i, j) {
   const u = S.units[i];
   const k = MERGE_NEED(u.grade) === 3 ? thirdOf(i, j) : -1;
   const nt = rnd(TYPE_KEYS), ng = u.grade + 1; // 합체 결과 직업은 랜덤 (운 요소)
-  if (k >= 0) { const [kx, ky] = cellCenter(k), [jx, jy] = cellCenter(j); S.fx.push({ k: 'absorb', x1: kx, y1: ky, x2: jx, y2: jy, t: 0.35, max: 0.35, col: GRADES[u.grade].col }); S.units[k] = null; }
-  S.units[j] = { type: nt, grade: ng, cd: 0, anim: 0, born: 0.5, cheer: CHEER_T }; S.units[i] = null;
+  // 결과는 바로 확정하고, 그림만 MEET초 동안 원래 영웅들이 j칸으로 모이는 모습을 보여 준다
+  const [jx, jy] = cellCenter(j), [ix, iy] = cellCenter(i), L0 = Math.hypot(ix - jx, iy - jy) || 1, vx = (ix - jx) / L0, vy = (iy - jy) / L0;
+  const meet = (o, x1, y1, bx, by) => S.fx.push({ k: 'absorb', u: { type: o.type, grade: o.grade, face: o.face }, x1, y1, x2: jx, y2: jy, bx, by, t: MEET, max: MEET, col: GRADES[o.grade].col });
+  const dp = S.dropAt || [ix, iy]; S.dropAt = null; // 손으로 끌었으면 놓은 자리에서 출발
+  meet(S.units[j], jx, jy, -vx * 14, -vy * 14);
+  if (k >= 0) { const [kx, ky] = cellCenter(k); meet(S.units[k], kx, ky, 0, 0); S.units[k] = null; }
+  meet(u, dp[0], dp[1], vx * 24, vy * 24);
+  S.units[j] = { type: nt, grade: ng, cd: 0, anim: 0, born: 0.5, cheer: CHEER_T, met: true }; S.units[i] = null;
   stInc('merges'); if (ng >= 4) stInc('g' + ng);
   return { nt, ng };
 }
@@ -3994,6 +4003,7 @@ function drawGrid() {
 }
 const TILE = [['#d9cbb0', '#e8dcc3'], ['#d9cbb0', '#efe5d0'], ['#6fb0f0', '#bfe0ff'], ['#a77be0', '#e2cdff'], ['#e8a92a', '#ffe7a3'], ['#d63cb8', '#ffc8f4'], ['#c8961e', '#fff6d6']];
 function drawUnitAt(u, x, y, opts = {}) {
+  if (u.met && u.born > 0.5 - MEET && !opts.still) return; // 합체 직후: 원래 영웅들이 모이는 동안은 아직 안 보인다
   const g = GRADES[u.grade], bob = opts.still ? 0 : Math.sin(T * 3 + x * 0.1) * 1;
   // 공격 애니메이션 포즈 계산
   let name = u.type, ox = 0, rot = 0, sx = 1, sy = 1 + bob * 0.015;
@@ -4007,7 +4017,7 @@ function drawUnitAt(u, x, y, opts = {}) {
       ox = f * lunge; rot = f * 0.07 * (1 - p); sx = 1 + 0.05 * (1 - p); sy = 1 + 0.03 * (1 - p);
     }
   }
-  const born = u.born > 0 ? 1 - u.born / 0.5 : 1;
+  const born = u.born > 0 ? 1 - u.born / (u.met ? 0.5 - MEET : 0.5) : 1;
   const sc = born < 1 ? easeOutBack(born) : 1;
   ctx.save(); ctx.globalAlpha = opts.alpha ?? 1;
   // 등급 받침
@@ -4379,6 +4389,7 @@ function drawField() {
     else if (f.k === 'impact') { const p = 1 - a; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.translate(f.x, f.y); ctx.rotate(f.rot); const R = f.size * (0.45 + p * 0.75); ctx.fillStyle = f.col; ctx.beginPath(); for (let i = 0; i < 16; i++) { const rr2 = i % 2 ? R * 0.32 : R * (i % 4 ? 0.8 : 1); ctx.lineTo(Math.cos(i * Math.PI / 8) * rr2, Math.sin(i * Math.PI / 8) * rr2); } ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, R * 0.35, 0, 7); ctx.fill(); }
     else if (f.k === 'stunring') { const p = 1 - a; ctx.globalAlpha = a; ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 3 * a + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y - 24, 6 + p * 14, (6 + p * 14) * 0.45, 0, 0, Math.PI * 2); ctx.stroke(); }
     else if (f.k === 'shock') { const p = 1 - a, e2 = 1 - Math.pow(1 - p, 3); ctx.globalAlpha = a; ctx.strokeStyle = f.col; ctx.lineWidth = f.w * a + 0.5; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r0 + (f.r1 - f.r0) * e2, (f.r0 + (f.r1 - f.r0) * e2) * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); }
+    else if (f.k === 'absorb' && f.u) { const q = 1 - a, e2 = q * q * q, sw = Math.sin(q * Math.PI), z = 1 - 0.25 * e2; ctx.translate(f.x1 + (f.x2 - f.x1) * e2 + f.bx * sw, f.y1 + (f.y2 - f.y1) * e2 + f.by * sw); ctx.scale(z, z); drawUnitAt(f.u, 0, 0, { still: true }); } // 합체: 살짝 벌어졌다가 한 칸으로 모인다
     else if (f.k === 'absorb') { const q = 1 - a, e2 = q * q; ctx.globalAlpha = 1 - q * 0.3; ctx.fillStyle = f.col; ctx.shadowColor = f.col; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(f.x1 + (f.x2 - f.x1) * e2, f.y1 + (f.y2 - f.y1) * e2 - Math.sin(q * Math.PI) * 20, 7 * (1 - q * 0.5), 0, 7); ctx.fill(); }
     else if (f.k === 'pillar') { const q = 1 - a; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; const w2 = 14 * (1 - q * 0.6); const g = ctx.createLinearGradient(0, f.y - 140, 0, f.y); g.addColorStop(0, 'rgba(255,240,180,0)'); g.addColorStop(1, 'rgba(255,240,180,.95)'); ctx.fillStyle = g; ctx.fillRect(f.x - w2 / 2, f.y - 140, w2, 140); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(f.x, f.y, 14 * (1 + q), 5 * (1 + q), 0, 0, 7); ctx.fill(); }
     else if (f.k === 'bolt') {
@@ -4430,13 +4441,22 @@ function drawField() {
     icon('coin', x, y, 14);
   }
 }
+// 배너 자리(화면 좌표). 영웅 칸(y 340+FY까지)과 강화 버튼(y 384+EX부터) 사이에만 그린다.
+// 긴 화면은 정보 띠 위, 짧은 화면(INFO 없음)은 강화 버튼 바로 위(아래쪽 길)
+function bannerRect() {
+  const top = GY + ROWS * CELL + FY, bot = SPLIT + 4 + EX, h = Math.min(66, INFO ? bot - (388 + FY) - 4 : bot - top - 2);
+  return { x: 10, y: INFO ? INFO.y + INFO.h / 2 - h / 2 : bot - 1 - h, w: 340, h };
+}
+const bannerAlpha = () => !S || !S.banner ? 0 : S.banner.t < 0.3 ? Math.max(0, S.banner.t / 0.3) : 1;
 function drawBanner() {
   const b = S.banner; if (!b) return;
-  const p = 1 - b.t / b.max, s = p < 0.15 ? easeOutBack(p / 0.15) : 1, a = b.t < 0.3 ? b.t / 0.3 : 1;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 236); ctx.scale(s, s);
-  ctx.fillStyle = 'rgba(20,10,40,.55)'; rr(-170, -40, 340, 80, 20); ctx.fill();
-  text(b.text, 0, -8, fitSize(b.text, 40, 320), b.col, 'center', 7);
-  if (b.sub) text(b.sub, 0, 24, fitSize(b.sub, 15, 330), '#fff', 'center', 4);
+  const p = 1 - b.t / b.max, s = p < 0.15 ? easeOutBack(p / 0.15) : 1, R = bannerRect(), k = clamp((R.h - 40) / 26, 0, 1);
+  const s1 = 20 + 11 * k, s2 = 14 + k;
+  ctx.save(); ctx.globalAlpha = bannerAlpha(); ctx.translate(W / 2, R.y + R.h / 2);
+  { const q = Math.min(1, s); ctx.fillStyle = 'rgba(20,10,40,.72)'; rr(-R.w / 2 * q, -R.h / 2 * q, R.w * q, R.h * q, 14 + 4 * k); ctx.fill(); } // 상자는 커졌다 돌아오지 않게(칸·버튼을 덮지 않도록)
+  ctx.scale(s, s);
+  text(b.text, 0, b.sub ? -R.h * 0.2 : 0, fitSize(b.text, s1, 316), b.col, 'center', 4 + 2 * k);
+  if (b.sub) text(b.sub, 0, R.h * 0.27, fitSize(b.sub, s2, 324), '#fff', 'center', 3.5);
   ctx.restore();
 }
 function drawHand(x, y, press) {
@@ -4460,6 +4480,7 @@ function drawTutorial() {
     tx = ax + (bx - ax) * e; ty = ay + (by - ay) * e; label = L('같은 유닛끼리 끌어서 합체!', '同じユニットをドラッグで合体！', 'Drag matching heroes to merge!');
     ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
   } else if (tut === 2) {
+    if (S.banner || (S.later && S.later.length)) return; // 말풍선이 배너 글자를 덮지 않게
     const b = UPG.find(b => S.gold >= upCost(b.t)); if (!b) return;
     box = b; tx = b.x + b.w / 2; ty = b.y + 2; label = L('골드로 직업 강화!', 'ゴールドで職業強化！', 'Upgrade heroes with gold!');
   } else return;
@@ -5004,7 +5025,7 @@ function draw() {
   const [shx, shy] = shakeOff(); // 흔들림은 전장(길·칸·영웅·몬스터·효과)에만
   drawBG();
   ctx.save(); ctx.translate(OX + shx, FY + shy); if (S && S.zoomT > 0) { const z = 1 + 0.05 * Math.sin(Math.PI * clamp(S.zoomT / 0.3, 0, 1)), zx = (PL + PR) / 2, zy = (PT + PB) / 2; ctx.translate(zx, zy); ctx.scale(z, z); ctx.translate(-zx, -zy); } drawField(); drawSkillFx(); ctx.restore();
-  if (INFO) { ctx.save(); ctx.translate(OX, 0); drawInfoStrip(); ctx.restore(); }
+  if (INFO && bannerAlpha() < 1) { ctx.save(); ctx.globalAlpha = 1 - bannerAlpha(); ctx.translate(OX, 0); drawInfoStrip(); ctx.restore(); } // 배너가 뜬 동안은 띠 자리를 배너가 쓴다
   ctx.save(); ctx.translate(OX, EX); drawUpgrades(); drawSlot(); ctx.restore();
   ctx.save(); ctx.translate(OX, 0); drawHUD(); ctx.restore();
   if (screen === 'play' || screen === 'over') { ctx.save(); ctx.translate(OX + shx, FY + shy); drawSkillFx(true); ctx.restore(); }
@@ -5201,7 +5222,7 @@ cv.addEventListener('pointerup', e => {
     flash(L(`${GRADES[u.grade].name} ${MERGE_NEED(u.grade)}명이 모여야 ${GRADES[u.grade + 1].name}이 돼요 (지금 2명)`, `${GRADES[u.grade].name}が${MERGE_NEED(u.grade)}人そろうと${GRADES[u.grade + 1].name}になるよ（今2人）`, `${MERGE_NEED(u.grade)} ${GRADES[u.grade].name} needed for ${GRADES[u.grade + 1].name} (now 2)`), GRADES[u.grade + 1].col, 2.2); sfx('error'); return;
   }
   if (canMerge(d.idx, j)) {
-    const { nt, ng } = mergeAt(d.idx, j);
+    S.dropAt = [d.x, d.y]; const { nt, ng } = mergeAt(d.idx, j);
     mergeFx(j, nt, ng);
     if (store.tut === 1) store.tut = 2;
     return;
@@ -5209,14 +5230,20 @@ cv.addEventListener('pointerup', e => {
   S.units[j] = u; S.units[d.idx] = v; sfx('click');
 });
 // 합치기 연출 (손으로 합치기, 자동 합치기 공통)
+// 집계는 바로, 보여 주는 것(고리·배너·소리)은 영웅들이 만나는 순간(MEET초 뒤)에
 function mergeFx(j, nt, ng, auto = false) {
+  mission('merge'); if (ng === 4) mission('legend'); if (ng >= 4) track('high_merge', { grade: ng, wave: S.wave, auto: auto ? 1 : 0 });
+  const nu = S.units[j]; (S.later = S.later || []).push({ t: MEET, fn: () => mergeShow(j, nt, ng, auto, nu) });
+}
+function mergeShow(j, nt, ng, auto, nu) {
   {
+    const at = S.units.indexOf(nu); if (at >= 0) { j = at; nu.cheer = CHEER_T; } // 그 사이 옮겼으면 옮긴 칸에서
     const [x2, y2] = cellCenter(j);
     S.fx.push({ k: 'ring', x: x2, y: y2, t: 0.6, max: 0.6, col: GRADES[ng].col }); burst(x2, y2, GRADES[ng].col, 14);
-    mission('merge'); if (ng === 4) mission('legend'); if (ng >= 4) track('high_merge', { grade: ng, wave: S.wave, auto: auto ? 1 : 0 });
     if (ng === 6) { banner(L('초월!!!', '超越!!!', 'TRANSCEND!!!'), L(`${TYPES[nt].name} · 6초마다 「${ULTI[nt] ? ULTI[nt].name : '심판'}」`, `${TYPES[nt].name} · 6秒ごとに「${ULTI[nt] ? ULTI[nt].name : 'ジャッジメント'}」`, `${TYPES[nt].name} · 「${ULTI[nt] ? ULTI[nt].name : 'Judgment'}」 every 6s`), '#ffe9a0', 3); addShake(0.6); flashScreen(0.45, '#fff6d6'); sfx('bigboom'); sfx('jackpot'); buzz([60, 40, 120]); S.units.forEach(q => { if (q) q.cheer = CHEER_T; }); }
     else if (ng === 5) { banner(L('신화 탄생!!', 'ミシック誕生!!', 'MYTHIC BORN!!'), L(`${TYPES[nt].name} · 주변 영웅 공격력 +15%`, `${TYPES[nt].name} · 周囲のヒーロー攻撃力 +15%`, `${TYPES[nt].name} · nearby heroes ATK +15%`), '#ff4fd8', 2.6); addShake(0.45); flashScreen(0.3, '#ffd6f6'); sfx('jackpot'); buzz([40, 50, 80]); S.units.forEach(q => { if (q) q.cheer = CHEER_T; }); }
     else if (ng >= 3) { banner(`${GRADES[ng].name}!`, L(`${TYPES[nt].name} 등장`, `${TYPES[nt].name} 登場`, `${TYPES[nt].name} appears`), GRADES[ng].col, 1.6); }
+    else if (!localStorage.getItem('sd_mrand')) { localStorage.setItem('sd_mrand', '1'); S.msgT = 0; banner(L(`합체! ${GRADES[ng].name} ${TYPES[nt].name}`, `合体！ ${GRADES[ng].name} ${TYPES[nt].name}`, `Merged! ${GRADES[ng].name} ${TYPES[nt].name}`), L('합체하면 직업은 무작위로 정해져요', '合体すると職業はランダムに決まるよ', 'Merging gives you a random hero'), GRADES[ng].col, 2.8); } // 첫 합체 때 한 번만
     else flash(L(`합체! ${GRADES[ng].name} ${TYPES[nt].name}`, `合体！ ${GRADES[ng].name} ${TYPES[nt].name}`, `Merged! ${GRADES[ng].name} ${TYPES[nt].name}`), GRADES[ng].col, 1.8);
     sfx('merge'); if (!auto) buzz(20);
   }
