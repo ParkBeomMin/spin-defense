@@ -634,7 +634,9 @@ function openPick() {
 }
 function choosePick(i) {
   const c = S.pick.cards[i]; c.apply(S.B); S.picked.push(c); S.pick = null; track('card_pick', { card: c.name, wave: S.wave }); saveRun();
-  flash(`${c.name}: ${c.desc}`, '#8fe3ff', 2.2); sfx('up'); buzz(15);
+  flash(`${c.name}: ${c.desc}`, '#8fe3ff', 2.2);
+  if (S.bossWait) bossIn(); else { sfx('up'); buzz(15); } // 보스가 나올 때는 카드 소리를 빼서 등장음과 겹치지 않게
+  if (S.onPicked) { setTimeout(S.onPicked, 1400); S.onPicked = null; }
 }
 const freeRecharge = () => FREE_RECHARGE - 10 * metaLv('charge');
 // ===== v2.9.3 플레이어 스킬: 메테오(길 한 줄), 얼음 폭풍(전체 정지), 번개 낙하(가장 강한 적) =====
@@ -2001,6 +2003,7 @@ function resumeRun(r) {
   for (const k in r.lv) S.lv[k] = r.lv[k];
   r.units.forEach((u, i) => { S.units[i] = u ? { type: u[0], grade: u[1], cd: Math.random() * 0.4, anim: 0, born: 0.3 } : null; });
   for (const ci of r.picked || []) { const c = CARDS[ci]; if (c) { c.apply(S.B); S.picked.push(c); } }
+  S.gold = r.gold; S.bonusSpins = r.bonusSpins || 0; // 즉시 보상 카드(보물상자, 공짜 소환)는 저장된 값에 이미 들어 있으므로 또 주지 않는다
   S.wave = r.wave - 1; S.waveT = 3; S.skipPick = !!r.pickDone; S.themeFade = 0;
   preloadFor(r.wave); screen = 'play'; track('run_resume', { wave: r.wave }); runStart(RUN_ENTRY === 'retry' ? 'retry' : 'resume'); natRunStart(r.wave);
 }
@@ -2069,7 +2072,11 @@ function startRushBoss() {
   if (!S.skipPick) openPick(); S.skipPick = false;
   const nx = Math.min(100, S.wave + 10); loadBg(THEMES[themeIdx(S.wave)].bg); loadBg(THEMES[themeIdx(nx)].bg);
   if (S.rushN > 1) S.themeFade = 1;
-  spawn(true); S.bossT = S.bossMax = TUNE.bossTime; S.waveT = 1e9;
+  S.waveT = 1e9;
+  if (S.pick) S.bossWait = true; else rushBossIn();
+}
+function rushBossIn() {
+  spawn(true); S.bossT = S.bossMax = TUNE.bossTime;
   const bd = BOSSES[bossKindFor(S.wave)];
   banner(`BOSS ${S.rushN}/10 · ${bd.name}`, L(`${S.bossMax}초 안에 처치! ${bd.hint}`, `${S.bossMax}秒以内に倒せ！${bd.hint}`, `Defeat it in ${S.bossMax}s! ${bd.hint}`), '#ff5d5d', 2.4); sfx('boss'); addShake(0.4);
 }
@@ -2084,11 +2091,18 @@ function rushBossDown() {
   S.waveT = RUSH.prep;
   setTimeout(() => { if (screen === 'play' && S.mode === 'boss') banner(L(`보스 ${k}/10 처치!`, `ボス ${k}/10 撃破！`, `Boss ${k}/10 down!`), L(`골드 +${g} · ${RUSH.prep}초 뒤 다음 보스`, `ゴールド +${g}・${RUSH.prep}秒後に次のボス`, `Gold +${g} · next boss in ${RUSH.prep}s`), '#9be36d', 2); }, 500);
 }
+// 보스 등장: 버프 카드를 고르는 중이면 S.bossWait로 미뤘다가 choosePick이 부른다.
+// 제한 시간도 이때 계산하므로 방금 고른 보스 시간 카드가 이 보스부터 적용된다
+function bossIn() { S.bossWait = false; if (S.mode === 'boss') rushBossIn(); else waveBossIn(); }
+function waveBossIn() {
+  spawn(true); S.bossT = S.bossMax = (S.cm.bossTime || TUNE.bossTime) + (S.B.bossTime || 0);
+  const bd = BOSSES[bossKindFor(S.wave)]; banner(`BOSS · ${bd.name}`, L(`${S.bossMax}초 안에 처치! ${bd.hint}`, `${S.bossMax}秒以内に倒せ！${bd.hint}`, `Defeat it in ${S.bossMax}s! ${bd.hint}`), '#ff5d5d', 2.4); sfx('boss'); addShake(0.4); buzz(60);
+}
 function startWave() {
   if (S.mode === 'boss') return startRushBoss();
   S.wave++; S.waveT = WAVE_LEN; mission('wave', 0, S.wave);
   if (S.mode === 'normal' && !S.chal && S.wave > store.best) store.best = S.wave; // 진행 중에도 기록 저장(게임 오버 전에 앱을 꺼도 남게)
-  if (S.chal && S.wave >= S.chal.target && !S.chalWin) { S.chalWin = true; if (!chalDone()) { D.chalDone = true; saveDaily(); stInc('chal'); M.gems += S.chal.reward; saveMeta(); S.chalPaid = true; track('challenge_clear', { mod: S.chal.mod.id, deck: S.chal.deck.join(',') }); } setTimeout(() => { banner(L('도전 성공!', 'チャレンジ成功！', 'Challenge cleared!'), S.chalPaid ? L(`보석 +${S.chal.reward}`, `ジェム +${S.chal.reward}`, `Gems +${S.chal.reward}`) : L('오늘 보상은 이미 받았어요', '今日の報酬は受け取り済み', 'Today\'s reward already claimed'), '#ffd166', 2.4); sfx('jackpot'); }, 1400); } if (S.wave % 5 === 0) track('wave_reached', { wave: S.wave });
+  if (S.chal && S.wave >= S.chal.target && !S.chalWin) { S.chalWin = true; if (!chalDone()) { D.chalDone = true; saveDaily(); stInc('chal'); M.gems += S.chal.reward; saveMeta(); S.chalPaid = true; track('challenge_clear', { mod: S.chal.mod.id, deck: S.chal.deck.join(',') }); } const run = S, won = () => { if (S !== run) return; if (S.pick) { S.onPicked = won; return; } banner(L('도전 성공!', 'チャレンジ成功！', 'Challenge cleared!'), S.chalPaid ? L(`보석 +${S.chal.reward}`, `ジェム +${S.chal.reward}`, `Gems +${S.chal.reward}`) : L('오늘 보상은 이미 받았어요', '今日の報酬は受け取り済み', 'Today\'s reward already claimed'), '#ffd166', 2.4); sfx('jackpot'); }; setTimeout(won, 1400); } if (S.wave % 5 === 0) track('wave_reached', { wave: S.wave });
   if (S.wave % 5 === 0 && !S.skipPick) openPick();
   S.skipPick = false; saveRun(); preloadFor(S.wave); natPass();
   if (S.mode === 'exp') { saveExp(); if (S.wave > S.expBest0 && S.wave > 1) S.expGem += 2; if (S.wave > expBest()) { localStorage.setItem('sd_expbest', S.wave); if (S.wave % 10 === 0) submitExp(S.wave); } }
@@ -2096,7 +2110,7 @@ function startWave() {
   const boss = S.wave % 10 === 0;
   S.spawnLeft = boss ? 0 : 10 + Math.floor(S.wave * 1.5);
   S.spawnGap = Math.min(1.2, 14 / Math.max(1, S.spawnLeft)); S.spawnT = 0;
-  if (boss) { spawn(true); S.bossT = S.bossMax = (S.cm.bossTime || TUNE.bossTime) + (S.B.bossTime || 0); const bd = BOSSES[bossKindFor(S.wave)]; banner(`BOSS · ${bd.name}`, L(`${S.bossMax}초 안에 처치! ${bd.hint}`, `${S.bossMax}秒以内に倒せ！${bd.hint}`, `Defeat it in ${S.bossMax}s! ${bd.hint}`), '#ff5d5d', 2.4); sfx('boss'); addShake(0.4); buzz(60); }
+  if (boss) { if (S.pick) S.bossWait = true; else waveBossIn(); }
   else if (S.wave > 1 && (S.wave - 1) % 10 === 0) { S.themeFade = 1; const th = THEMES[themeIdx(S.wave)]; banner(th.name, L(`WAVE ${S.wave} · 새로운 지역!`, `WAVE ${S.wave}・新しいエリア！`, `WAVE ${S.wave} · New area!`), '#ffe9a0', 2.2); sfx('wave'); track('region', { wave: S.wave, id: th.id }); }
   else { banner(`WAVE ${S.wave}`, S.wave === 1 ? L('몬스터가 몰려와요!', 'モンスターが来るよ！', 'Monsters incoming!') : L(`+${10 + S.wave} 골드 보너스`, `+${10 + S.wave} ゴールドボーナス`, `+${10 + S.wave} gold bonus`), '#fff', 1.3); sfx('wave'); }
   if (S.wave > 1) S.gold += 10 + S.wave;
@@ -4714,7 +4728,7 @@ function drawInfoStrip() {
   if (S.mode === 'boss') {
     text(L(`보스 러시 ${Math.min(10, (S.rushN || 0) + 1)} / 10`, `ボスラッシュ ${Math.min(10, (S.rushN || 0) + 1)} / 10`, `Boss Rush ${Math.min(10, (S.rushN || 0) + 1)} / 10`), I.x + 16, cy + 1, 14, '#ffd166', 'left', 3);
   } else {
-    const lb = S.enemies.find(e => e.boss), live = !!lb, nb = live ? S.wave : Math.max(10, Math.ceil((S.wave + 1) / 10) * 10), bd = (live && BOSSES[lb.bk]) || BOSSES[bossKindFor(nb)] || BOSSES[bossKindFor(Math.max(10, Math.floor(nb / 10) * 10))], left = nb - S.wave;
+    const lb = S.enemies.find(e => e.boss), live = !!lb, nb = live || S.bossWait ? S.wave : Math.max(10, Math.ceil((S.wave + 1) / 10) * 10), bd = (live && BOSSES[lb.bk]) || BOSSES[bossKindFor(nb)] || BOSSES[bossKindFor(Math.max(10, Math.floor(nb / 10) * 10))], left = nb - S.wave;
     if (LATE_IMGS.includes(bd.spr)) ensureImg(bd.spr);
     ctx.save(); rr(I.x + 5, I.y + 4, 36, I.h - 8, 10); ctx.fillStyle = 'rgba(255,93,93,.18)'; ctx.fill(); ctx.clip(); sprite(bd.spr, I.x + 23, I.y + I.h + 2, 40); ctx.restore();
     text(live ? L('보스전!', 'ボス戦！', 'Boss fight!') : L(`다음 보스 · W${nb}`, `次のボス · W${nb}`, `Next boss · W${nb}`), I.x + 48, I.y + 13, 11, live ? '#ff8a8a' : '#ffd166', 'left', 2.5);
