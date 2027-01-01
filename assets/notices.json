@@ -1,5 +1,35 @@
 [
   {
+    "id": "2027-01-01-nation-cup",
+    "until": "2027-01-31T23:59:59+09:00",
+    "date": "2027.01.01",
+    "title": {
+      "ko": "나라대항전 첫 시즌이 열렸어요 (웹 버전, 1/31까지)",
+      "ja": "国別対抗戦 最初のシーズンが始まりました（ウェブ、1/31まで）",
+      "en": "Nations Cup: first season is live (web version, until 1/31)"
+    },
+    "body": {
+      "ko": [
+        "웹 버전 첫 화면 오른쪽 '나라전' 버튼에서 나라를 골라 주세요. 나라는 시즌 중에 바꿀 수 없어요",
+        "1월에 새로 시작한 본편 판에서 나라별 최고 웨이브 지점에 국기가 꽂혀요. 12월에 하던 판은 들어가지 않아요",
+        "첫 시즌은 1월 31일까지예요(한국 시간)",
+        "앱에서는 업데이트 뒤에 열려요. 그때까지는 웹 버전에서 참여할 수 있어요"
+      ],
+      "ja": [
+        "ウェブ（ブラウザ）のタイトル画面右側の「国別戦」ボタンから国を選んでください。国はシーズン中に変更できません",
+        "1月に新しく始めた本編のゲームで、国ごとの最高ウェーブの場所に国旗が立ちます。12月に始めたゲームは対象外です",
+        "最初のシーズンは1月31日までです（日本時間・韓国時間）",
+        "アプリではアップデート後に開きます。それまではウェブ（ブラウザ）で遊べます"
+      ],
+      "en": [
+        "In the web version, tap 'Nations' on the right side of the title screen and pick your country/region. You can't change it during the season",
+        "Each flag stands at the best wave reached for that country in main mode games started in January. Games started in December don't count",
+        "The first season runs until January 31 (Korea time, UTC+9)",
+        "It opens in the app after an update. Until then, join in the web version"
+      ]
+    }
+  },
+  {
     "id": "2026-12-24-xmas",
     "date": "2026.12.24",
     "title": {
@@ -26,32 +56,6 @@
         "A Christmas event code is shared on our official Threads. Enter it with the Code button on the Rewards screen for 100 gems (until 12/31)",
         "Dates follow Korea time (UTC+9)"
       ]
-    }
-  },
-  {
-    "id": "2026-12-23-saaskr-vote",
-    "lang": [
-      "ko"
-    ],
-    "until": "2026-12-31T23:59:59+09:00",
-    "link": {
-      "url": "https://game.saaskr.com/games/%EC%8A%A4%ED%95%80-%EB%94%94%ED%8E%9C%EC%8A%A4",
-      "label": {
-        "ko": "투표 페이지 열기"
-      }
-    },
-    "title": {
-      "ko": "saaskr 게임 어워드 투표가 열렸어요",
-      "ja": " ",
-      "en": " "
-    },
-    "body": {
-      "ko": [
-        "혼자 만든 이 게임이 2026 saaskr 게임 어워드 후보에 올랐어요. 12월 31일까지 결선 투표를 받아요. 재밌게 하셨다면 아래 게임 페이지에서 응원이나 표를 남겨 주시면 큰 힘이 돼요. 투표는 구글 로그인 뒤 한 사람당 다섯 표까지예요.",
-        "https://game.saaskr.com/games/스핀-디펜스"
-      ],
-      "ja": [],
-      "en": []
     }
   },
   {
